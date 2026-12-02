@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Dashboard;
-using MediatR;
-
 namespace Application.Handlers.Dashboard;
 
-public class GetFinancialPerformanceHandler : IRequestHandler<GetFinancialPerformanceCommand, ResultsData<List<FinancialPerformance>>>
+public class GetFinancialPerformanceHandler
 {
     private readonly IOrderRepository _repository;
 

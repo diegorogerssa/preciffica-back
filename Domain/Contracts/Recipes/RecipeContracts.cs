@@ -1,7 +1,5 @@
 using Domain.Entities;
 using Domain.Results;
-using MediatR;
-
 namespace Domain.Contracts.Recipes;
 
 public class RecipeDto

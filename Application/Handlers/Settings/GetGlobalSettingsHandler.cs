@@ -2,12 +2,11 @@ using Domain.Entities;
 using Domain.Results;
 using Infrastructure.Commands.Settings;
 using Infrastructure.Data;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Handlers.Settings;
 
-public class GetGlobalSettingsHandler : IRequestHandler<GetGlobalSettingsQuery, ResultsData<GlobalSettingsDto>>
+public class GetGlobalSettingsHandler
 {
     private readonly DataContext _context;
 

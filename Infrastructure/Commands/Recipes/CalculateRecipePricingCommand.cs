@@ -1,9 +1,7 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Recipes;
 
-public class CalculateRecipePricingCommand : IRequest<ResultsData<RecipePricingResult>>
+public class CalculateRecipePricingCommand
 {
     public decimal Cost { get; set; }
     public decimal DesiredMarginPercentage { get; set; } = 30; // Default 30% margin

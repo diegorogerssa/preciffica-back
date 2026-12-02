@@ -15,7 +15,7 @@ public class DataContextFactory : IDesignTimeDbContextFactory<DataContext>
             .Build();
 
         var optionsBuilder = new DbContextOptionsBuilder<DataContext>();
-        optionsBuilder.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
+        optionsBuilder.UseSqlite(configuration.GetConnectionString("DefaultConnection"));
 
         return new DataContext(optionsBuilder.Options);
     }

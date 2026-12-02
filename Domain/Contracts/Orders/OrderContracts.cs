@@ -1,8 +1,6 @@
 using Domain.Entities;
 using Domain.Entities.Enums;
 using Domain.Results;
-using MediatR;
-
 namespace Domain.Contracts.Orders;
 
 public class OrderDto

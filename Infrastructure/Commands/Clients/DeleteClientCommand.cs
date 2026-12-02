@@ -1,9 +1,7 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Clients;
 
-public class DeleteClientCommand : IRequest<ResultsData<bool>>
+public class DeleteClientCommand
 {
     public int Id { get; set; }
 }

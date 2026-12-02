@@ -1,12 +1,11 @@
 using Domain.Results;
 using Infrastructure.Commands.Settings;
 using Infrastructure.Data;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Handlers.Settings;
 
-public class UpdateGlobalSettingsHandler : IRequestHandler<UpdateGlobalSettingsCommand, ResultsData<bool>>
+public class UpdateGlobalSettingsHandler
 {
     private readonly DataContext _context;
 

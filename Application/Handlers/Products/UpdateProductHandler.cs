@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Products;
-using MediatR;
-
 namespace Application.Handlers.Products;
 
-public class UpdateProductHandler : IRequestHandler<UpdateProductCommand, ResultsData<bool>>
+public class UpdateProductHandler
 {
     private readonly IProductRepository _repository;
 

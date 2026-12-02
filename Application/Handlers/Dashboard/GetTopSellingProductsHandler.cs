@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Dashboard;
-using MediatR;
-
 namespace Application.Handlers.Dashboard;
 
-public class GetTopSellingProductsHandler : IRequestHandler<GetTopSellingProductsCommand, ResultsData<List<TopSellingProduct>>>
+public class GetTopSellingProductsHandler
 {
     private readonly IOrderRepository _repository;
 

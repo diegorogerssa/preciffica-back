@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Recipes;
-using MediatR;
-
 namespace Application.Handlers.Recipes;
 
-public class UpdateRecipeHandler : IRequestHandler<UpdateRecipeCommand, ResultsData<bool>>
+public class UpdateRecipeHandler
 {
     private readonly IRecipeRepository _repository;
 
