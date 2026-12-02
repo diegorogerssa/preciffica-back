@@ -1,0 +1,40 @@
+using Domain.Entities;
+using Infrastructure.Data.Mappings;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Data;
+
+public class DataContext : DbContext
+{
+    public DataContext(DbContextOptions<DataContext> options) : base(options)
+    { }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfiguration(new UserMap());
+        modelBuilder.ApplyConfiguration(new RecipeMap());
+        modelBuilder.ApplyConfiguration(new ProductMap());
+        modelBuilder.ApplyConfiguration(new PriceMap());
+        modelBuilder.ApplyConfiguration(new PlatformFeeMap());
+        modelBuilder.ApplyConfiguration(new OrderMap());
+        modelBuilder.ApplyConfiguration(new AddressMap());
+        modelBuilder.ApplyConfiguration(new HistoricalProductPriceMap());
+        modelBuilder.ApplyConfiguration(new RecipeProductMap());
+        modelBuilder.ApplyConfiguration(new GlobalSettingsMap());
+        modelBuilder.ApplyConfiguration(new PriceHistoryMap());
+
+        base.OnModelCreating(modelBuilder);
+    }
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Price> Prices => Set<Price>();
+    public DbSet<PlatformFee> PlatformFees => Set<PlatformFee>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Address> Addresses => Set<Address>();
+    public DbSet<HistoricalProductPrice> HistoricalProductPrices => Set<HistoricalProductPrice>();
+    public DbSet<GlobalSettings> GlobalSettings => Set<GlobalSettings>();
+    public DbSet<PriceHistory> PriceHistories => Set<PriceHistory>();
+    public DbSet<RecipeProduct> RecipeProducts => Set<RecipeProduct>();
+}

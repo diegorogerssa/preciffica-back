@@ -1,0 +1,66 @@
+using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Data.Mappings;
+
+public class RecipeMap : IEntityTypeConfiguration<Recipe>
+{
+    public void Configure(EntityTypeBuilder<Recipe> builder)
+    {
+        builder.ToTable("Recipe");
+        
+        builder.HasKey(x => x.Id);
+        
+        builder.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
+        
+        builder.Property(x => x.Name)
+            .IsRequired()
+            .HasColumnName("name")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(255);
+        
+        builder.Property(x => x.Cost)
+            .IsRequired()
+            .HasColumnName("cost")
+            .HasColumnType("DECIMAL(18,2)");
+        
+        builder.Property(x => x.FixedCostsPercentage)
+            .HasColumnName("fixed_costs_percentage")
+            .HasColumnType("DECIMAL(5,2)")
+            .HasDefaultValue(0);
+        
+        builder.Property(x => x.VariableCostsPercentage)
+            .HasColumnName("variable_costs_percentage")
+            .HasColumnType("DECIMAL(5,2)")
+            .HasDefaultValue(0);
+        
+        builder.Property(x => x.CardFeePercentage)
+            .HasColumnName("card_fee_percentage")
+            .HasColumnType("DECIMAL(5,2)")
+            .HasDefaultValue(0);
+        
+        builder.Property(x => x.PlatformFeePercentage)
+            .HasColumnName("platform_fee_percentage")
+            .HasColumnType("DECIMAL(5,2)")
+            .HasDefaultValue(0);
+        
+        builder.Property(x => x.SuggestedPrice)
+            .HasColumnName("suggested_price")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+        
+        builder.Property(x => x.FinalPrice)
+            .HasColumnName("final_price")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+        
+        builder
+            .HasMany(x => x.RecipeProducts)
+            .WithOne(x => x.Recipe)
+            .HasForeignKey(x => x.RecipeId)
+            .HasConstraintName("fk_recipe_product_recipe")
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

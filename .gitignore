@@ -1,0 +1,30 @@
+# .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.cache
+*.DotSettings.user
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# SQLite / Databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Logs & Temp
+*.log
+logs/
+tmp/

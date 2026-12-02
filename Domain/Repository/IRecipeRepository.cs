@@ -1,0 +1,12 @@
+using Domain.Contracts.Recipes;
+using Domain.Entities;
+
+namespace Domain.Repository;
+
+public interface IRecipeRepository
+{
+    Task<List<RecipeDto>> GetAllRecipes(CancellationToken cancellationToken);
+    Task<int> CreateRecipe(Recipe recipe, CancellationToken cancellationToken);
+    Task<bool> UpdateRecipe(Recipe recipe, CancellationToken cancellationToken);
+    Task<bool> DeleteRecipe(int id, CancellationToken cancellationToken);
+}

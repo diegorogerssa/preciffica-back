@@ -1,0 +1,14 @@
+namespace Domain.Entities;
+public class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public int PackageQuantity { get; set; }
+    public decimal Price { get; set; }
+    public string? Supplier { get; set; }
+    public string Unit { get; set; } = "g"; // g, kg, ml, l, un
+    
+    public ICollection<HistoricalProductPrice> PricesProducts { get; set; } = new List<HistoricalProductPrice>();
+    public ICollection<RecipeProduct> RecipeProducts { get; set; } = new List<RecipeProduct>();
+    public ICollection<PriceHistory> PriceHistories { get; set; } = new List<PriceHistory>();
+}

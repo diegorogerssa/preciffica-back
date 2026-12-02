@@ -1,0 +1,33 @@
+using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Data.Mappings;
+
+public class GlobalSettingsMap : IEntityTypeConfiguration<GlobalSettings>
+{
+    public void Configure(EntityTypeBuilder<GlobalSettings> builder)
+    {
+        builder.ToTable("GlobalSettings");
+        
+        builder.HasKey(x => x.Id);
+        
+        builder.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
+        
+        builder.Property(x => x.CompanyProfitPercentage)
+            .IsRequired()
+            .HasColumnName("company_profit_percentage")
+            .HasColumnType("decimal(5,2)");
+        
+        builder.Property(x => x.SalaryProfitPercentage)
+            .IsRequired()
+            .HasColumnName("salary_profit_percentage")
+            .HasColumnType("decimal(5,2)");
+        
+        builder.Property(x => x.LastUpdated)
+            .IsRequired()
+            .HasColumnName("last_updated")
+            .HasColumnType("TIMESTAMP");
+    }
+}
