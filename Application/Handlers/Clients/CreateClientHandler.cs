@@ -3,11 +3,9 @@ using Domain.Entities.Enums;
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Clients;
-using MediatR;
-
 namespace Application.Handlers.Clients;
 
-public class CreateClientHandler : IRequestHandler<CreateClientCommand, ResultsData<int>>
+public class CreateClientHandler
 {
     private readonly IClientRepository _repository;
 

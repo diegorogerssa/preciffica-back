@@ -1,0 +1,34 @@
+name: Deploy Preciffica Backend
+
+on:
+  push:
+    branches:
+      - release
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to Azure VM via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          envs: DD_API_KEY,DD_SITE
+          script: |
+            mkdir -p /opt/preciffica-back/data
+            cd /opt/preciffica-back
+            if [ ! -d ".git" ]; then
+              git clone -b release https://github.com/${{ github.repository }}.git .
+            else
+              git fetch origin release
+              git reset --hard origin/release
+            fi
+            DD_API_KEY="${DD_API_KEY}" DD_SITE="${DD_SITE}" docker compose up -d --build
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: ${{ secrets.DD_SITE }}

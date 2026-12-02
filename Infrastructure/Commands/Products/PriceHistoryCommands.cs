@@ -1,9 +1,7 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Products;
 
-public class AddPriceHistoryCommand : IRequest<ResultsData<int>>
+public class AddPriceHistoryCommand
 {
     public int ProductId { get; set; }
     public decimal Price { get; set; }
@@ -11,7 +9,7 @@ public class AddPriceHistoryCommand : IRequest<ResultsData<int>>
     public string Supplier { get; set; }
 }
 
-public class GetPriceHistoryQuery : IRequest<ResultsData<List<PriceHistoryDto>>>
+public class GetPriceHistoryQuery
 {
     public int ProductId { get; set; }
 }

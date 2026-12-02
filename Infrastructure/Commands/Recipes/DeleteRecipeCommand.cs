@@ -1,9 +1,7 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Recipes;
 
-public class DeleteRecipeCommand : IRequest<ResultsData<bool>>
+public class DeleteRecipeCommand
 {
     public int Id { get; set; }
 }

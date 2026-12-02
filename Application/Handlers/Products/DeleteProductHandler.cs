@@ -1,11 +1,9 @@
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Products;
-using MediatR;
-
 namespace Application.Handlers.Products;
 
-public class DeleteProductHandler : IRequestHandler<DeleteProductCommand, ResultsData<bool>>
+public class DeleteProductHandler
 {
     private readonly IProductRepository _repository;
 

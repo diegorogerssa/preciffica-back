@@ -3,11 +3,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Recipes;
-using MediatR;
-
 namespace Application.Handlers.Recipes;
 
-public class CreateRecipeHandler : IRequestHandler<CreateRecipeCommand, ResultsData<int>>
+public class CreateRecipeHandler
 {
     private readonly IRecipeRepository _repository;
 

@@ -1,7 +1,5 @@
-using Domain.Entities;
-using Domain.Results;
+using Application.Handlers.Dashboard;
 using Infrastructure.Commands.Dashboard;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
@@ -10,34 +8,38 @@ namespace App.Controllers;
 [Route("api/dashboard")]
 public class DashboardController : ControllerBase
 {
-    private readonly IMediator _mediator;
+    private readonly GetDashboardSummaryHandler _getSummary;
+    private readonly GetFinancialPerformanceHandler _getFinancial;
+    private readonly GetTopSellingProductsHandler _getTopProducts;
 
-    public DashboardController(IMediator mediator)
+    public DashboardController(
+        GetDashboardSummaryHandler getSummary,
+        GetFinancialPerformanceHandler getFinancial,
+        GetTopSellingProductsHandler getTopProducts)
     {
-        _mediator = mediator;
+        _getSummary = getSummary;
+        _getFinancial = getFinancial;
+        _getTopProducts = getTopProducts;
     }
 
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
     {
-        var query = new GetDashboardSummaryCommand();
-        var result = await _mediator.Send(query, cancellationToken);
+        var result = await _getSummary.Handle(new GetDashboardSummaryCommand(), cancellationToken);
         return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
     }
 
     [HttpGet("financial")]
     public async Task<IActionResult> GetFinancialPerformance(CancellationToken cancellationToken)
     {
-        var query = new GetFinancialPerformanceCommand();
-        var result = await _mediator.Send(query, cancellationToken);
+        var result = await _getFinancial.Handle(new GetFinancialPerformanceCommand(), cancellationToken);
         return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
     }
 
     [HttpGet("top-products")]
     public async Task<IActionResult> GetTopSellingProducts(CancellationToken cancellationToken)
     {
-        var query = new GetTopSellingProductsCommand();
-        var result = await _mediator.Send(query, cancellationToken);
+        var result = await _getTopProducts.Handle(new GetTopSellingProductsCommand(), cancellationToken);
         return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
     }
 }

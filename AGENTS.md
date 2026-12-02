@@ -6,10 +6,10 @@ O **Preciffica** é uma aplicação web para substituir e simplificar planilhas 
 ## Stack & Arquitetura
 
 ### Backend (.NET 9.0)
-Solução `MetrikaHub.sln` organizada em camadas:
+Solução `Preciffica.sln` organizada em camadas:
 - **`Domain`**: Entidades, enums, contratos, interfaces de repositório, `Result` pattern (`Domain/Results`) e serviços de domínio (ex.: `RecipePricingCalculation`).
 - **`Application`**: Casos de uso / Handlers organizados por módulo (`Products`, `Recipes`, `Orders`, `Clients`, `Dashboard`, `Settings`) e serviços de aplicação.
-- **`Infrastructure`**: Persistência com Entity Framework Core e SQLite (`Microsoft.EntityFrameworkCore.Sqlite`), utilizando banco em arquivo local (ex.: `metrikahub.db`).
+- **`Infrastructure`**: Persistência com Entity Framework Core e SQLite (`Microsoft.EntityFrameworkCore.Sqlite`), utilizando banco em arquivo local (ex.: `preciffica.db`).
 - **`App`**: API Web ASP.NET Core (`Controllers/`, `Program.cs`, `Dockerfile`).
 
 ## Especificações e Mudanças Planejadas

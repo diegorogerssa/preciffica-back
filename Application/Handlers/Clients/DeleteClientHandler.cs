@@ -1,11 +1,9 @@
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Clients;
-using MediatR;
-
 namespace Application.Handlers.Clients;
 
-public class DeleteClientHandler : IRequestHandler<DeleteClientCommand, ResultsData<bool>>
+public class DeleteClientHandler
 {
     private readonly IClientRepository _repository;
 

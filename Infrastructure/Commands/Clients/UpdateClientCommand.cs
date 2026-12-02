@@ -1,9 +1,7 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Clients;
 
-public class UpdateClientCommand : IRequest<ResultsData<bool>>
+public class UpdateClientCommand
 {
     public int Id { get; set; }
     public string Name { get; set; }

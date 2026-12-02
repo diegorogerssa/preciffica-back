@@ -1,13 +1,11 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Settings;
 
-public class GetGlobalSettingsQuery : IRequest<ResultsData<GlobalSettingsDto>>
+public class GetGlobalSettingsQuery
 {
 }
 
-public class UpdateGlobalSettingsCommand : IRequest<ResultsData<bool>>
+public class UpdateGlobalSettingsCommand
 {
     public decimal CompanyProfitPercentage { get; set; }
     public decimal SalaryProfitPercentage { get; set; }
