@@ -7,9 +7,9 @@ using Infrastructure.Repository;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure o DbContext com PostgreSQL
+// Configure o DbContext com SQLite
 builder.Services.AddDbContext<DataContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
