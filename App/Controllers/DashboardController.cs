@@ -4,9 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
 [Route("api/dashboard")]
-public class DashboardController : ControllerBase
+public class DashboardController : BaseApiController
 {
     private readonly GetDashboardSummaryHandler _getSummary;
     private readonly GetFinancialPerformanceHandler _getFinancial;
@@ -26,20 +25,20 @@ public class DashboardController : ControllerBase
     public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
     {
         var result = await _getSummary.Handle(new GetDashboardSummaryCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpGet("financial")]
     public async Task<IActionResult> GetFinancialPerformance(CancellationToken cancellationToken)
     {
         var result = await _getFinancial.Handle(new GetFinancialPerformanceCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpGet("top-products")]
     public async Task<IActionResult> GetTopSellingProducts(CancellationToken cancellationToken)
     {
         var result = await _getTopProducts.Handle(new GetTopSellingProductsCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 }

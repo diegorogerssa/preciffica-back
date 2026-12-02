@@ -5,9 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
 [Route("api/[controller]")]
-public class SettingsController : ControllerBase
+public class SettingsController : BaseApiController
 {
     private readonly GetGlobalSettingsHandler _getSettings;
     private readonly UpdateGlobalSettingsHandler _updateSettings;
@@ -21,16 +20,18 @@ public class SettingsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ResultsData<GlobalSettingsDto>> GetSettings(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSettings(CancellationToken cancellationToken)
     {
-        return await _getSettings.Handle(new GetGlobalSettingsQuery(), cancellationToken);
+        var result = await _getSettings.Handle(new GetGlobalSettingsQuery(), cancellationToken);
+        return FromResult(result);
     }
 
     [HttpPut]
-    public async Task<ResultsData<bool>> UpdateSettings(
+    public async Task<IActionResult> UpdateSettings(
         [FromBody] UpdateGlobalSettingsCommand command,
         CancellationToken cancellationToken)
     {
-        return await _updateSettings.Handle(command, cancellationToken);
+        var result = await _updateSettings.Handle(command, cancellationToken);
+        return FromResult(result);
     }
 }

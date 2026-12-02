@@ -4,9 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
 [Route("api/recipes")]
-public class RecipesController : ControllerBase
+public class RecipesController : BaseApiController
 {
     private readonly GetRecipesHandler _getRecipes;
     private readonly CreateRecipeHandler _createRecipe;
@@ -32,14 +31,14 @@ public class RecipesController : ControllerBase
     public async Task<IActionResult> GetAllRecipes(CancellationToken cancellationToken)
     {
         var result = await _getRecipes.Handle(new GetRecipesCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateRecipe([FromBody] CreateRecipeCommand command, CancellationToken cancellationToken)
     {
         var result = await _createRecipe.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPut("{id}")]
@@ -47,20 +46,20 @@ public class RecipesController : ControllerBase
     {
         command.Id = id;
         var result = await _updateRecipe.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteRecipe(int id, CancellationToken cancellationToken)
     {
         var result = await _deleteRecipe.Handle(new DeleteRecipeCommand { Id = id }, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPost("calculate-pricing")]
     public async Task<IActionResult> CalculatePricing([FromBody] CalculateRecipePricingCommand command, CancellationToken cancellationToken)
     {
         var result = await _calculatePricing.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 }
