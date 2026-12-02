@@ -4,9 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
 [Route("api/clients")]
-public class ClientsController : ControllerBase
+public class ClientsController : BaseApiController
 {
     private readonly GetClientsHandler _getClients;
     private readonly CreateClientHandler _createClient;
@@ -29,14 +28,14 @@ public class ClientsController : ControllerBase
     public async Task<IActionResult> GetAllClients(CancellationToken cancellationToken)
     {
         var result = await _getClients.Handle(new GetClientsCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateClient([FromBody] CreateClientCommand command, CancellationToken cancellationToken)
     {
         var result = await _createClient.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPut("{id}")]
@@ -44,13 +43,13 @@ public class ClientsController : ControllerBase
     {
         command.Id = id;
         var result = await _updateClient.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteClient(int id, CancellationToken cancellationToken)
     {
         var result = await _deleteClient.Handle(new DeleteClientCommand { Id = id }, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 }
