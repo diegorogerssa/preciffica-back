@@ -1,6 +1,6 @@
+using Application.Handlers.Settings;
 using Domain.Results;
 using Infrastructure.Commands.Settings;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
@@ -9,18 +9,21 @@ namespace App.Controllers;
 [Route("api/[controller]")]
 public class SettingsController : ControllerBase
 {
-    private readonly IMediator _mediator;
+    private readonly GetGlobalSettingsHandler _getSettings;
+    private readonly UpdateGlobalSettingsHandler _updateSettings;
 
-    public SettingsController(IMediator mediator)
+    public SettingsController(
+        GetGlobalSettingsHandler getSettings,
+        UpdateGlobalSettingsHandler updateSettings)
     {
-        _mediator = mediator;
+        _getSettings = getSettings;
+        _updateSettings = updateSettings;
     }
 
     [HttpGet]
     public async Task<ResultsData<GlobalSettingsDto>> GetSettings(CancellationToken cancellationToken)
     {
-        var query = new GetGlobalSettingsQuery();
-        return await _mediator.Send(query, cancellationToken);
+        return await _getSettings.Handle(new GetGlobalSettingsQuery(), cancellationToken);
     }
 
     [HttpPut]
@@ -28,6 +31,6 @@ public class SettingsController : ControllerBase
         [FromBody] UpdateGlobalSettingsCommand command,
         CancellationToken cancellationToken)
     {
-        return await _mediator.Send(command, cancellationToken);
+        return await _updateSettings.Handle(command, cancellationToken);
     }
 }

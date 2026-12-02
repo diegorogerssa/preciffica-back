@@ -1,6 +1,4 @@
 using Domain.Results;
-using MediatR;
-
 namespace Domain.Contracts.Clients;
 
 public class ClientDto

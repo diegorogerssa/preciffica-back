@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Clients;
-using MediatR;
-
 namespace Application.Handlers.Clients;
 
-public class UpdateClientHandler : IRequestHandler<UpdateClientCommand, ResultsData<bool>>
+public class UpdateClientHandler
 {
     private readonly IClientRepository _repository;
 

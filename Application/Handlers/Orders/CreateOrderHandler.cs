@@ -4,11 +4,9 @@ using Domain.Entities.Enums;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Orders;
-using MediatR;
-
 namespace Application.Handlers.Orders;
 
-public class CreateOrderHandler : IRequestHandler<CreateOrderCommand, ResultsData<int>>
+public class CreateOrderHandler
 {
     private readonly IOrderRepository _repository;
 

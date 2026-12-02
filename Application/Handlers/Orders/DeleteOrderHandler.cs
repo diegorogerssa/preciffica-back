@@ -1,11 +1,9 @@
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Orders;
-using MediatR;
-
 namespace Application.Handlers.Orders;
 
-public class DeleteOrderHandler : IRequestHandler<DeleteOrderCommand, ResultsData<bool>>
+public class DeleteOrderHandler
 {
     private readonly IOrderRepository _repository;
 

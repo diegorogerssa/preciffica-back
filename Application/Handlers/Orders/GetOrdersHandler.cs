@@ -3,11 +3,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Orders;
-using MediatR;
-
 namespace Application.Handlers.Orders;
 
-public class GetOrdersHandler : IRequestHandler<GetOrdersCommand, ResultsData<List<OrderDto>>>
+public class GetOrdersHandler
 {
     private readonly IOrderRepository _repository;
 

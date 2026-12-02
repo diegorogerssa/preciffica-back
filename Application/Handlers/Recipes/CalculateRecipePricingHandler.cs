@@ -1,10 +1,8 @@
 using Domain.Results;
 using Infrastructure.Commands.Recipes;
-using MediatR;
-
 namespace Application.Handlers.Recipes;
 
-public class CalculateRecipePricingHandler : IRequestHandler<CalculateRecipePricingCommand, ResultsData<RecipePricingResult>>
+public class CalculateRecipePricingHandler
 {
     public Task<ResultsData<RecipePricingResult>> Handle(CalculateRecipePricingCommand request, CancellationToken cancellationToken)
     {

@@ -1,9 +1,7 @@
 using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Clients;
 
-public class CreateClientCommand : IRequest<ResultsData<int>>
+public class CreateClientCommand
 {
     public string Name { get; set; }
     public string Email { get; set; }

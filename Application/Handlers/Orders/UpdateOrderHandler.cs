@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Orders;
-using MediatR;
-
 namespace Application.Handlers.Orders;
 
-public class UpdateOrderHandler : IRequestHandler<UpdateOrderCommand, ResultsData<bool>>
+public class UpdateOrderHandler
 {
     private readonly IOrderRepository _repository;
 

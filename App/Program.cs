@@ -21,10 +21,29 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-// builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
-
-builder.Services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssemblyContaining<Application.Handlers.GetAllProductsHandler>());
+// Register Application Handlers directly (without MediatR)
+builder.Services.AddScoped<Application.Handlers.GetAllProductsHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.CreateProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.UpdateProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.DeleteProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.GetOrdersHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.CreateOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.UpdateOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.DeleteOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipesHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.CreateRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.DeleteRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.CalculateRecipePricingHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.GetClientsHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.CreateClientHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.UpdateClientHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.DeleteClientHandler>();
+builder.Services.AddScoped<Application.Handlers.Dashboard.GetDashboardSummaryHandler>();
+builder.Services.AddScoped<Application.Handlers.Dashboard.GetFinancialPerformanceHandler>();
+builder.Services.AddScoped<Application.Handlers.Dashboard.GetTopSellingProductsHandler>();
+builder.Services.AddScoped<Application.Handlers.Settings.GetGlobalSettingsHandler>();
+builder.Services.AddScoped<Application.Handlers.Settings.UpdateGlobalSettingsHandler>();
 
 // Configure CORS for frontend
 builder.Services.AddCors(options =>
