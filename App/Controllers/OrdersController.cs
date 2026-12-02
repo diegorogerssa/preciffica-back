@@ -4,9 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
 [Route("api/orders")]
-public class OrdersController : ControllerBase
+public class OrdersController : BaseApiController
 {
     private readonly GetOrdersHandler _getOrders;
     private readonly CreateOrderHandler _createOrder;
@@ -29,14 +28,14 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> GetAllOrders(CancellationToken cancellationToken)
     {
         var result = await _getOrders.Handle(new GetOrdersCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderCommand command, CancellationToken cancellationToken)
     {
         var result = await _createOrder.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpPut("{id}")]
@@ -44,13 +43,13 @@ public class OrdersController : ControllerBase
     {
         command.Id = id;
         var result = await _updateOrder.Handle(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteOrder(int id, CancellationToken cancellationToken)
     {
         var result = await _deleteOrder.Handle(new DeleteOrderCommand { Id = id }, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        return FromResult(result);
     }
 }
