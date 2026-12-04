@@ -38,8 +38,7 @@ jobs:
             if [ ! -f "$MARKER" ]; then
               cd /opt/preciffica-back
               docker compose stop app || true
-              rm -f "$DATA_DIR"/preciffica.db*
-              touch "$MARKER"
+              docker run --rm -v "$DATA_DIR:/data" alpine sh -c "rm -f /data/preciffica.db* && touch /data/.auth_v1_reset_done && chown 1654:1654 /data/.auth_v1_reset_done"
               echo "Removed pre-auth SQLite database; EF Core will recreate it on startup."
             fi
           '
