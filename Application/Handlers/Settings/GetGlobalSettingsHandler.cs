@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Results;
+using Domain.Services;
 using Infrastructure.Commands.Settings;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -9,23 +10,28 @@ namespace Application.Handlers.Settings;
 public class GetGlobalSettingsHandler
 {
     private readonly DataContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetGlobalSettingsHandler(DataContext context)
+    public GetGlobalSettingsHandler(DataContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<ResultsData<GlobalSettingsDto>> Handle(GetGlobalSettingsQuery request, CancellationToken cancellationToken)
     {
-        var settings = await _context.GlobalSettings.FirstOrDefaultAsync(cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var settings = await _context.GlobalSettings
+            .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
 
-        // Se não existir, criar com valores padrão
         if (settings == null)
         {
             settings = new GlobalSettings
             {
-                CompanyProfitPercentage = 15m,  // 15% padrão
-                SalaryProfitPercentage = 15m,   // 15% padrão
+                OwnerId = ownerId,
+                CompanyProfitPercentage = 15m,
+                SalaryProfitPercentage = 15m,
+                AutoRecalculateRecipeCost = false,
                 LastUpdated = DateTime.UtcNow
             };
             _context.GlobalSettings.Add(settings);

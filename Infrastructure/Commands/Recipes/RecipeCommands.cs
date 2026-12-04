@@ -33,5 +33,6 @@ public class CreateRecipeCommand
     public decimal SuggestedPlatformPrice { get; set; }
     public decimal FinalPrice { get; set; }
     public string? ImageUrl { get; set; }
+    public string? ImagePublicId { get; set; }
     public List<RecipeIngredientInput>? Ingredients { get; set; }
 }

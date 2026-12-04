@@ -5,11 +5,15 @@ namespace Domain.Entities;
 public class Recipe
 {
     public int Id { get; set; }
+    public int OwnerId { get; set; }
     public string Name { get; set; }
     public decimal Cost { get; set; }
     public decimal FinalWeight { get; set; }
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
+    public string? ImagePublicId { get; set; }
+
+    public Account Owner { get; set; } = null!;
     
     // Financial Configuration (Individual per Recipe)
     public decimal FixedCostsPercentage { get; set; }      // % Custos Fixos/Impostos

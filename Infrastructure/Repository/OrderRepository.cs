@@ -2,6 +2,7 @@ using Domain.Contracts.Orders;
 using Domain.Entities;
 using Domain.Entities.Enums;
 using Domain.Repository;
+using Domain.Services;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,10 +11,12 @@ namespace Infrastructure.Repository;
 public class OrderRepository : IOrderRepository
 {
     private readonly DataContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public OrderRepository(DataContext context)
+    public OrderRepository(DataContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<List<OrderDto>> GetAllOrders(
@@ -23,7 +26,9 @@ public class OrderRepository : IOrderRepository
         DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
+        var ownerId = _currentUser.AccountId;
         var query = _context.Orders
+            .Where(o => o.OwnerId == ownerId)
             .Include(o => o.User)
                 .ThenInclude(u => u.Address)
             .Include(o => o.Recipe)
@@ -53,7 +58,9 @@ public class OrderRepository : IOrderRepository
 
     public async Task<OrderDto?> GetOrderById(int id, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var order = await _context.Orders
+            .Where(o => o.OwnerId == ownerId)
             .Include(o => o.User)
                 .ThenInclude(u => u.Address)
             .Include(o => o.Recipe)
@@ -66,8 +73,16 @@ public class OrderRepository : IOrderRepository
 
     public async Task<int> CreateOrder(Order order, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
+        order.OwnerId = ownerId;
+
+        var clientExists = await _context.Users
+            .AnyAsync(u => u.Id == order.UserId && u.OwnerId == ownerId, cancellationToken);
+        if (!clientExists)
+            throw new InvalidOperationException("Cliente não encontrado.");
+
         await EnsurePlatformExists(order, cancellationToken);
-        await CalculateOrderFinancials(order, cancellationToken);
+        await CalculateOrderFinancials(order, ownerId, cancellationToken);
 
         _context.Orders.Add(order);
         await _context.SaveChangesAsync(cancellationToken);
@@ -76,11 +91,16 @@ public class OrderRepository : IOrderRepository
 
     public async Task<bool> UpdateOrder(Order order, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var existing = await _context.Orders
             .Include(o => o.OrderItems)
-            .FirstOrDefaultAsync(o => o.Id == order.Id, cancellationToken);
+            .FirstOrDefaultAsync(o => o.Id == order.Id && o.OwnerId == ownerId, cancellationToken);
 
         if (existing == null) return false;
+
+        var clientExists = await _context.Users
+            .AnyAsync(u => u.Id == order.UserId && u.OwnerId == ownerId, cancellationToken);
+        if (!clientExists) return false;
 
         existing.UserId = order.UserId;
         existing.DateOrder = order.DateOrder;
@@ -104,7 +124,7 @@ public class OrderRepository : IOrderRepository
             existing.RecipeId = order.RecipeId;
         }
 
-        await CalculateOrderFinancials(existing, cancellationToken);
+        await CalculateOrderFinancials(existing, ownerId, cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);
         return true;
@@ -112,7 +132,9 @@ public class OrderRepository : IOrderRepository
 
     public async Task<bool> UpdateOrderStatus(int id, StatusOrderEnum status, CancellationToken cancellationToken)
     {
-        var existing = await _context.Orders.FindAsync(new object[] { id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var existing = await _context.Orders
+            .FirstOrDefaultAsync(o => o.Id == id && o.OwnerId == ownerId, cancellationToken);
         if (existing == null) return false;
 
         existing.Status = status;
@@ -122,7 +144,9 @@ public class OrderRepository : IOrderRepository
 
     public async Task<bool> DeleteOrder(int id, CancellationToken cancellationToken)
     {
-        var order = await _context.Orders.FindAsync(new object[] { id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var order = await _context.Orders
+            .FirstOrDefaultAsync(o => o.Id == id && o.OwnerId == ownerId, cancellationToken);
         if (order == null) return false;
 
         _context.Orders.Remove(order);
@@ -132,10 +156,11 @@ public class OrderRepository : IOrderRepository
 
     public async Task<DashboardMetrics> GetDashboardMetrics(int? days, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var query = _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Recipe)
-            .Where(o => o.Status != StatusOrderEnum.Cancelled);
+            .Where(o => o.OwnerId == ownerId && o.Status != StatusOrderEnum.Cancelled);
 
         if (days.HasValue && days.Value > 0)
         {
@@ -166,13 +191,14 @@ public class OrderRepository : IOrderRepository
 
     public async Task<List<FinancialPerformance>> GetFinancialPerformance(int days, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var safeDays = days > 0 ? days : 7;
         var cutoff = DateTime.UtcNow.Date.AddDays(-safeDays + 1);
 
         var orders = await _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Recipe)
-            .Where(o => o.Status != StatusOrderEnum.Cancelled && o.DateOrder >= cutoff)
+            .Where(o => o.OwnerId == ownerId && o.Status != StatusOrderEnum.Cancelled && o.DateOrder >= cutoff)
             .ToListAsync(cancellationToken);
 
         return orders
@@ -196,11 +222,12 @@ public class OrderRepository : IOrderRepository
 
     public async Task<List<TopSellingProduct>> GetTopSellingProducts(int? days, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var query = _context.Orders
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Recipe)
             .Include(o => o.Recipe)
-            .Where(o => o.Status != StatusOrderEnum.Cancelled);
+            .Where(o => o.OwnerId == ownerId && o.Status != StatusOrderEnum.Cancelled);
 
         if (days.HasValue && days.Value > 0)
         {
@@ -267,7 +294,7 @@ public class OrderRepository : IOrderRepository
         order.PlatformId = platform.Id;
     }
 
-    private async Task CalculateOrderFinancials(Order order, CancellationToken cancellationToken)
+    private async Task CalculateOrderFinancials(Order order, int ownerId, CancellationToken cancellationToken)
     {
         var recipeIds = order.OrderItems.Select(i => i.RecipeId).Distinct().ToList();
         if (recipeIds.Count == 0 && order.RecipeId > 0)
@@ -277,8 +304,15 @@ public class OrderRepository : IOrderRepository
         }
 
         var recipes = await _context.Recipes
-            .Where(r => recipeIds.Contains(r.Id))
+            .Where(r => r.OwnerId == ownerId && recipeIds.Contains(r.Id))
             .ToDictionaryAsync(r => r.Id, cancellationToken);
+
+        order.OrderItems = order.OrderItems
+            .Where(i => recipes.ContainsKey(i.RecipeId))
+            .ToList();
+
+        if (order.OrderItems.Count == 0)
+            throw new InvalidOperationException("Nenhuma receita válida encontrada para este pedido.");
 
         decimal subtotal = 0m;
         decimal totalCost = 0m;
@@ -287,7 +321,7 @@ public class OrderRepository : IOrderRepository
 
         foreach (var item in order.OrderItems)
         {
-            if (!recipes.TryGetValue(item.RecipeId, out var recipe)) continue;
+            var recipe = recipes[item.RecipeId];
 
             var unitPrice = recipe.FinalPrice > 0
                 ? recipe.FinalPrice
@@ -314,12 +348,10 @@ public class OrderRepository : IOrderRepository
             }
         }
 
-        if (order.OrderItems.Count > 0)
-        {
-            order.RecipeId = order.OrderItems.First().RecipeId;
-        }
+        order.RecipeId = order.OrderItems.First().RecipeId;
 
-        var settings = await _context.GlobalSettings.FirstOrDefaultAsync(cancellationToken);
+        var settings = await _context.GlobalSettings
+            .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
         var companyPct = settings?.CompanyProfitPercentage ?? 15m;
         var salaryPct = settings?.SalaryProfitPercentage ?? 15m;
         var totalProfitPct = companyPct + salaryPct;

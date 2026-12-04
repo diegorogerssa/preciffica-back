@@ -2,15 +2,20 @@ using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Domain.Services;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using DomainImageUploadResult = Domain.Services.ImageUploadResult;
 
 namespace Infrastructure.Services;
 
 public class CloudinaryService : IImageStorageService
 {
-    private readonly Cloudinary _cloudinary;
+    private readonly Cloudinary? _cloudinary;
+    private readonly ILogger<CloudinaryService> _logger;
 
-    public CloudinaryService(IConfiguration configuration)
+    public CloudinaryService(IConfiguration configuration, ILogger<CloudinaryService> logger)
     {
+        _logger = logger;
+
         var cloudName = configuration["CLOUDINARY_CLOUD_NAME"]
             ?? Environment.GetEnvironmentVariable("CLOUDINARY_CLOUD_NAME");
         var apiKey = configuration["CLOUDINARY_API_KEY"]
@@ -18,30 +23,61 @@ public class CloudinaryService : IImageStorageService
         var apiSecret = configuration["CLOUDINARY_API_SECRET"]
             ?? Environment.GetEnvironmentVariable("CLOUDINARY_API_SECRET");
 
-        if (string.IsNullOrWhiteSpace(cloudName) || string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(apiSecret))
+        if (!string.IsNullOrWhiteSpace(cloudName)
+            && !string.IsNullOrWhiteSpace(apiKey)
+            && !string.IsNullOrWhiteSpace(apiSecret))
         {
-            throw new InvalidOperationException("Cloudinary credentials are not configured.");
+            var account = new Account(cloudName, apiKey, apiSecret);
+            _cloudinary = new Cloudinary(account);
         }
-
-        var account = new Account(cloudName, apiKey, apiSecret);
-        _cloudinary = new Cloudinary(account);
     }
 
-    public async Task<string> UploadImageAsync(Stream fileStream, string fileName, CancellationToken cancellationToken = default)
+    public async Task<DomainImageUploadResult> UploadImageAsync(
+        Stream fileStream,
+        string fileName,
+        int ownerId,
+        CancellationToken cancellationToken = default)
     {
+        if (_cloudinary == null)
+        {
+            throw new InvalidOperationException("Credenciais do Cloudinary não estão configuradas.");
+        }
+
         var uploadParams = new ImageUploadParams
         {
             File = new FileDescription(fileName, fileStream),
-            Folder = "preciffica/recipes",
+            Folder = $"preciffica/users/{ownerId}/recipes",
             Transformation = new Transformation().Width(1000).Crop("limit").Quality("auto").FetchFormat("auto")
         };
 
         var result = await _cloudinary.UploadAsync(uploadParams, cancellationToken);
         if (result.Error != null)
         {
-            throw new InvalidOperationException($"Cloudinary upload failed: {result.Error.Message}");
+            throw new InvalidOperationException($"Falha no upload para o Cloudinary: {result.Error.Message}");
         }
 
-        return result.SecureUrl.ToString();
+        return new DomainImageUploadResult(result.SecureUrl.ToString(), result.PublicId);
+    }
+
+    public async Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default)
+    {
+        if (_cloudinary == null || string.IsNullOrWhiteSpace(publicId))
+        {
+            return;
+        }
+
+        try
+        {
+            var deletionParams = new DeletionParams(publicId);
+            var result = await _cloudinary.DestroyAsync(deletionParams);
+            if (result.Error != null)
+            {
+                _logger.LogWarning("Falha ao remover imagem {PublicId} no Cloudinary: {Message}", publicId, result.Error.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Erro inesperado ao remover imagem {PublicId} no Cloudinary.", publicId);
+        }
     }
 }

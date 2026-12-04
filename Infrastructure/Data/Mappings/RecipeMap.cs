@@ -14,6 +14,24 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
         
         builder.Property(x => x.Id)
             .ValueGeneratedOnAdd();
+
+        builder.Property(x => x.OwnerId)
+            .IsRequired()
+            .HasColumnName("owner_id");
+
+        builder.Property(x => x.ImagePublicId)
+            .HasColumnName("image_public_id")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.HasIndex(x => x.OwnerId);
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .HasConstraintName("fk_recipe_owner")
+            .OnDelete(DeleteBehavior.Cascade);
         
         builder.Property(x => x.Name)
             .IsRequired()

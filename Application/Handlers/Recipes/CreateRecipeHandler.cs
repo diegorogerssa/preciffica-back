@@ -35,6 +35,7 @@ public class CreateRecipeHandler
             SuggestedPlatformPrice = request.SuggestedPlatformPrice,
             FinalPrice = request.FinalPrice,
             ImageUrl = request.ImageUrl,
+            ImagePublicId = request.ImagePublicId,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 ProductId = i.ProductId,

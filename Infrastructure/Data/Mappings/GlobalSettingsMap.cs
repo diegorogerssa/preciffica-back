@@ -14,6 +14,18 @@ public class GlobalSettingsMap : IEntityTypeConfiguration<GlobalSettings>
         
         builder.Property(x => x.Id)
             .ValueGeneratedOnAdd();
+
+        builder.Property(x => x.OwnerId)
+            .IsRequired()
+            .HasColumnName("owner_id");
+
+        builder.HasIndex(x => x.OwnerId).IsUnique();
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .HasConstraintName("fk_global_settings_owner")
+            .OnDelete(DeleteBehavior.Cascade);
         
         builder.Property(x => x.CompanyProfitPercentage)
             .IsRequired()
