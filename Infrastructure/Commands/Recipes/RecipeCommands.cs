@@ -27,6 +27,8 @@ public class CreateRecipeCommand
     public string? Description { get; set; }
     public decimal FixedCostsPercentage { get; set; }
     public decimal VariableCostsPercentage { get; set; }
+    public decimal ProfitPercentage { get; set; } = 100m;
+    public decimal Yield { get; set; } = 1m;
     public decimal CardFeePercentage { get; set; }
     public decimal PlatformFeePercentage { get; set; }
     public decimal SuggestedPrice { get; set; }

@@ -103,8 +103,9 @@ public class AuthService
         _context.GlobalSettings.Add(new GlobalSettings
         {
             OwnerId = account.Id,
-            CompanyProfitPercentage = 15m,
-            SalaryProfitPercentage = 15m,
+            DefaultProfitPercentage = 100m,
+            CompanyProfitPercentage = 10m,
+            SalaryProfitPercentage = 90m,
             AutoRecalculateRecipeCost = false,
             LastUpdated = DateTime.UtcNow
         });

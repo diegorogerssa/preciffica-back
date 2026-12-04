@@ -27,6 +27,12 @@ public class GlobalSettingsMap : IEntityTypeConfiguration<GlobalSettings>
             .HasConstraintName("fk_global_settings_owner")
             .OnDelete(DeleteBehavior.Cascade);
         
+        builder.Property(x => x.DefaultProfitPercentage)
+            .IsRequired()
+            .HasColumnName("default_profit_percentage")
+            .HasColumnType("decimal(6,2)")
+            .HasDefaultValue(100m);
+
         builder.Property(x => x.CompanyProfitPercentage)
             .IsRequired()
             .HasColumnName("company_profit_percentage")

@@ -180,6 +180,12 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("decimal(5,2)")
                         .HasColumnName("company_profit_percentage");
 
+                    b.Property<decimal>("DefaultProfitPercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(6,2)")
+                        .HasDefaultValue(100m)
+                        .HasColumnName("default_profit_percentage");
+
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("TIMESTAMP")
                         .HasColumnName("last_updated");
@@ -530,6 +536,12 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("platform_fee_percentage");
 
+                    b.Property<decimal>("ProfitPercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(6,2)")
+                        .HasDefaultValue(100m)
+                        .HasColumnName("profit_percentage");
+
                     b.Property<decimal>("SuggestedPlatformPrice")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("DECIMAL(18,2)")
@@ -547,6 +559,12 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("DECIMAL(5,2)")
                         .HasDefaultValue(0m)
                         .HasColumnName("variable_costs_percentage");
+
+                    b.Property<decimal>("Yield")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(10,2)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("yield");
 
                     b.HasKey("Id");
 

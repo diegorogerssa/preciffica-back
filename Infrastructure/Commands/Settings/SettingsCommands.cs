@@ -7,6 +7,7 @@ public class GetGlobalSettingsQuery
 
 public class UpdateGlobalSettingsCommand
 {
+    public decimal? DefaultProfitPercentage { get; set; }
     public decimal CompanyProfitPercentage { get; set; }
     public decimal SalaryProfitPercentage { get; set; }
     public bool? AutoRecalculateRecipeCost { get; set; }
@@ -15,6 +16,7 @@ public class UpdateGlobalSettingsCommand
 public class GlobalSettingsDto
 {
     public int Id { get; set; }
+    public decimal DefaultProfitPercentage { get; set; }
     public decimal CompanyProfitPercentage { get; set; }
     public decimal SalaryProfitPercentage { get; set; }
     public bool AutoRecalculateRecipeCost { get; set; }
