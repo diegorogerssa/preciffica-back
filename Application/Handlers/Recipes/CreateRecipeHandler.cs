@@ -19,7 +19,14 @@ public class CreateRecipeHandler
         var recipe = new Recipe
         {
             Name = request.Name,
-            Cost = request.Cost
+            Cost = request.Cost,
+            FinalPrice = request.FinalPrice,
+            ImageUrl = request.ImageUrl,
+            RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
+            {
+                ProductId = i.ProductId,
+                Quantity = i.Quantity
+            }).ToList() ?? new List<RecipeProduct>()
         };
 
         var recipeId = await _repository.CreateRecipe(recipe, cancellationToken);
