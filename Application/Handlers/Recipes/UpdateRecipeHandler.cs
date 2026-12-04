@@ -15,17 +15,38 @@ public class UpdateRecipeHandler
 
     public async Task<ResultsData<bool>> Handle(UpdateRecipeCommand request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return new ResultsData<bool>(false, false, "O nome da receita é obrigatório.");
+        }
+
         var recipe = new Recipe
         {
             Id = request.Id,
-            Name = request.Name,
-            Cost = request.Cost
+            Name = request.Name.Trim(),
+            Cost = request.Cost,
+            FinalWeight = request.FinalWeight,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            FixedCostsPercentage = request.FixedCostsPercentage,
+            VariableCostsPercentage = request.VariableCostsPercentage,
+            CardFeePercentage = request.CardFeePercentage,
+            PlatformFeePercentage = request.PlatformFeePercentage,
+            SuggestedPrice = request.SuggestedPrice,
+            SuggestedPlatformPrice = request.SuggestedPlatformPrice,
+            FinalPrice = request.FinalPrice,
+            ImageUrl = request.ImageUrl,
+            RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
+            {
+                RecipeId = request.Id,
+                ProductId = i.ProductId,
+                Quantity = i.Quantity
+            }).ToList() ?? new List<RecipeProduct>()
         };
 
         var success = await _repository.UpdateRecipe(recipe, cancellationToken);
         
         return success 
             ? new ResultsData<bool>(true, true)
-            : new ResultsData<bool>(false, false, "Recipe not found");
+            : new ResultsData<bool>(false, false, "Receita não encontrada.");
     }
 }

@@ -20,6 +20,28 @@ public class UserMap : IEntityTypeConfiguration<User>
             .HasColumnName("name")
             .HasColumnType("VARCHAR")
             .HasMaxLength(255);
+
+        builder.Property(x => x.Email)
+            .HasColumnName("email")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(255)
+            .IsRequired(false);
+
+        builder.Property(x => x.Phone)
+            .HasColumnName("phone")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(50)
+            .IsRequired(false);
+
+        builder.Property(x => x.Location)
+            .HasColumnName("location")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(255)
+            .IsRequired(false);
+
+        builder.Property(x => x.CreatedAt)
+            .HasColumnName("created_at")
+            .HasColumnType("TIMESTAMP");
         
         builder.Property(x => x.IsAdmin)
             .IsRequired()

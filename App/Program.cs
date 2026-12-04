@@ -24,19 +24,26 @@ builder.Services.AddOpenApi();
 
 // Register Application Handlers directly (without MediatR)
 builder.Services.AddScoped<Application.Handlers.GetAllProductsHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.GetProductByIdHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.CreateProductHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.UpdateProductHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.DeleteProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.GetProductPriceHistoryHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.AddProductPurchaseHandler>();
 builder.Services.AddScoped<Application.Handlers.Orders.GetOrdersHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.GetOrderByIdHandler>();
 builder.Services.AddScoped<Application.Handlers.Orders.CreateOrderHandler>();
 builder.Services.AddScoped<Application.Handlers.Orders.UpdateOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.UpdateOrderStatusHandler>();
 builder.Services.AddScoped<Application.Handlers.Orders.DeleteOrderHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipesHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipeByIdHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.CreateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.DeleteRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.CalculateRecipePricingHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.GetClientsHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.GetClientByIdHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.CreateClientHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.UpdateClientHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.DeleteClientHandler>();

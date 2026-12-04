@@ -22,23 +22,23 @@ public class DashboardController : BaseApiController
     }
 
     [HttpGet("summary")]
-    public async Task<IActionResult> GetSummary(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSummary([FromQuery] int? days, CancellationToken cancellationToken)
     {
-        var result = await _getSummary.Handle(new GetDashboardSummaryCommand(), cancellationToken);
+        var result = await _getSummary.Handle(new GetDashboardSummaryCommand { Days = days }, cancellationToken);
         return FromResult(result);
     }
 
     [HttpGet("financial")]
-    public async Task<IActionResult> GetFinancialPerformance(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetFinancialPerformance([FromQuery] int days = 7, CancellationToken cancellationToken = default)
     {
-        var result = await _getFinancial.Handle(new GetFinancialPerformanceCommand(), cancellationToken);
+        var result = await _getFinancial.Handle(new GetFinancialPerformanceCommand { Days = days }, cancellationToken);
         return FromResult(result);
     }
 
     [HttpGet("top-products")]
-    public async Task<IActionResult> GetTopSellingProducts(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetTopSellingProducts([FromQuery] int? days, CancellationToken cancellationToken)
     {
-        var result = await _getTopProducts.Handle(new GetTopSellingProductsCommand(), cancellationToken);
+        var result = await _getTopProducts.Handle(new GetTopSellingProductsCommand { Days = days }, cancellationToken);
         return FromResult(result);
     }
 }

@@ -25,6 +25,16 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .IsRequired()
             .HasColumnName("cost")
             .HasColumnType("DECIMAL(18,2)");
+
+        builder.Property(x => x.FinalWeight)
+            .HasColumnName("final_weight")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.Description)
+            .HasColumnName("description")
+            .HasColumnType("TEXT")
+            .IsRequired(false);
         
         builder.Property(x => x.FixedCostsPercentage)
             .HasColumnName("fixed_costs_percentage")
@@ -48,6 +58,11 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
         
         builder.Property(x => x.SuggestedPrice)
             .HasColumnName("suggested_price")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.SuggestedPlatformPrice)
+            .HasColumnName("suggested_platform_price")
             .HasColumnType("DECIMAL(18,2)")
             .HasDefaultValue(0);
         

@@ -1,8 +1,6 @@
-using Domain.Entities;
-using Domain.Results;
 namespace Infrastructure.Commands.Dashboard;
 
 public class GetTopSellingProductsCommand
 {
-    
+    public int? Days { get; set; }
 }
