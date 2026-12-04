@@ -14,6 +14,8 @@ public class Order
     
     // Financial Tracking
     public SaleType SaleType { get; set; }                 // Direta ou Plataforma
+    public decimal DeliveryFee { get; set; }               // Taxa de Entrega
+    public decimal TotalValue { get; set; }                // Total do Pedido (Subtotal + Entrega)
     public decimal CardFee { get; set; }                   // Taxa de Cartão (valor)
     public decimal PlatformFeeAmount { get; set; }         // Taxa de Plataforma (valor) - Renamed to avoid conflict with navigation property
     public decimal NetProfit { get; set; }                 // Lucro Líquido
@@ -24,4 +26,5 @@ public class Order
     public User User { get; set; }
     public PlatformFee PlatformFee { get; set; }
     public Price? Price { get; set; }
+    public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 }

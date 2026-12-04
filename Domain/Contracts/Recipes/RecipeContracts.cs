@@ -14,11 +14,20 @@ public class RecipeIngredientDto
 public class RecipeDto
 {
     public int Id { get; set; }
-    public string Name { get; set; }
+    public string Name { get; set; } = string.Empty;
     public decimal Cost { get; set; }
+    public decimal FinalWeight { get; set; }
+    public string? Description { get; set; }
     public decimal Margin { get; set; }
+    public decimal FixedCostsPercentage { get; set; }
+    public decimal VariableCostsPercentage { get; set; }
+    public decimal CardFeePercentage { get; set; }
+    public decimal PlatformFeePercentage { get; set; }
     public decimal SuggestedPrice { get; set; }
+    public decimal SuggestedPlatformPrice { get; set; }
     public decimal FinalPrice { get; set; }
     public string? ImageUrl { get; set; }
+    public decimal CurrentIngredientsCost { get; set; }
+    public bool HasOutdatedIngredientCost { get; set; }
     public List<RecipeIngredientDto> Ingredients { get; set; } = new();
 }

@@ -7,6 +7,8 @@ public class Recipe
     public int Id { get; set; }
     public string Name { get; set; }
     public decimal Cost { get; set; }
+    public decimal FinalWeight { get; set; }
+    public string? Description { get; set; }
     public string? ImageUrl { get; set; }
     
     // Financial Configuration (Individual per Recipe)
@@ -16,7 +18,8 @@ public class Recipe
     public decimal PlatformFeePercentage { get; set; }     // % Taxa de Plataforma
     
     // Pricing (Calculated)
-    public decimal SuggestedPrice { get; set; }            // Preço Sugerido (calculado)
+    public decimal SuggestedPrice { get; set; }            // Preço Sugerido Venda Direta (calculado)
+    public decimal SuggestedPlatformPrice { get; set; }    // Preço Sugerido Plataforma/iFood (calculado)
     public decimal FinalPrice { get; set; }                // Preço Final (editável)
     
     public ICollection<RecipeProduct> RecipeProducts { get; set; } = new List<RecipeProduct>();

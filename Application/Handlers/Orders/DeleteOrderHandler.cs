@@ -18,6 +18,6 @@ public class DeleteOrderHandler
         
         return success 
             ? new ResultsData<bool>(true, true)
-            : new ResultsData<bool>(false, false, "Order not found");
+            : new ResultsData<bool>(false, false, "Pedido não encontrado.");
     }
 }

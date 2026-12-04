@@ -15,7 +15,7 @@ public class GetTopSellingProductsHandler
 
     public async Task<ResultsData<List<TopSellingProduct>>> Handle(GetTopSellingProductsCommand request, CancellationToken cancellationToken)
     {
-        var data = await _repository.GetTopSellingProducts(cancellationToken);
+        var data = await _repository.GetTopSellingProducts(request.Days, cancellationToken);
         return new ResultsData<List<TopSellingProduct>>(data);
     }
 }

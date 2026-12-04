@@ -1,5 +1,7 @@
 using Application.Handlers.Clients;
+using Application.Handlers.Orders;
 using Infrastructure.Commands.Clients;
+using Infrastructure.Commands.Orders;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
@@ -8,26 +10,46 @@ namespace App.Controllers;
 public class ClientsController : BaseApiController
 {
     private readonly GetClientsHandler _getClients;
+    private readonly GetClientByIdHandler _getClientById;
     private readonly CreateClientHandler _createClient;
     private readonly UpdateClientHandler _updateClient;
     private readonly DeleteClientHandler _deleteClient;
+    private readonly GetOrdersHandler _getOrders;
 
     public ClientsController(
         GetClientsHandler getClients,
+        GetClientByIdHandler getClientById,
         CreateClientHandler createClient,
         UpdateClientHandler updateClient,
-        DeleteClientHandler deleteClient)
+        DeleteClientHandler deleteClient,
+        GetOrdersHandler getOrders)
     {
         _getClients = getClients;
+        _getClientById = getClientById;
         _createClient = createClient;
         _updateClient = updateClient;
         _deleteClient = deleteClient;
+        _getOrders = getOrders;
     }
 
     [HttpGet(Name = "GetClients")]
     public async Task<IActionResult> GetAllClients(CancellationToken cancellationToken)
     {
         var result = await _getClients.Handle(new GetClientsCommand(), cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetClientById(int id, CancellationToken cancellationToken)
+    {
+        var result = await _getClientById.Handle(id, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpGet("{id}/orders")]
+    public async Task<IActionResult> GetClientOrders(int id, CancellationToken cancellationToken)
+    {
+        var result = await _getOrders.Handle(new GetOrdersCommand { ClientId = id }, cancellationToken);
         return FromResult(result);
     }
 
