@@ -75,6 +75,12 @@ namespace Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AutoRecalculateRecipeCost")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("auto_recalculate_recipe_cost");
+
                     b.Property<decimal>("CompanyProfitPercentage")
                         .HasColumnType("decimal(5,2)")
                         .HasColumnName("company_profit_percentage");
@@ -133,6 +139,12 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("TIMESTAMP")
                         .HasColumnName("date_order");
 
+                    b.Property<decimal>("DeliveryFee")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("delivery_fee");
+
                     b.Property<decimal>("NetProfit")
                         .HasColumnType("TEXT");
 
@@ -157,6 +169,12 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("INT")
                         .HasColumnName("status");
 
+                    b.Property<decimal>("TotalValue")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("total_value");
+
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER")
                         .HasColumnName("user_id");
@@ -170,6 +188,43 @@ namespace Infrastructure.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Order", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.OrderItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1)
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("recipe_id");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("OrderItem", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.PlatformFee", b =>
@@ -315,11 +370,21 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("DECIMAL(18,2)")
                         .HasColumnName("cost");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("description");
+
                     b.Property<decimal>("FinalPrice")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("DECIMAL(18,2)")
                         .HasDefaultValue(0m)
                         .HasColumnName("final_price");
+
+                    b.Property<decimal>("FinalWeight")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("final_weight");
 
                     b.Property<decimal>("FixedCostsPercentage")
                         .ValueGeneratedOnAdd()
@@ -341,6 +406,12 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("DECIMAL(5,2)")
                         .HasDefaultValue(0m)
                         .HasColumnName("platform_fee_percentage");
+
+                    b.Property<decimal>("SuggestedPlatformPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("suggested_platform_price");
 
                     b.Property<decimal>("SuggestedPrice")
                         .ValueGeneratedOnAdd()
@@ -388,13 +459,27 @@ namespace Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("created_at");
+
                     b.Property<DateTime?>("DateOfBirth")
                         .HasColumnType("TIMESTAMP")
                         .HasColumnName("date_of_birth");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("email");
+
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("BOOLEAN")
                         .HasColumnName("is_admin");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(255)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("location");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -412,6 +497,11 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("password");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("phone");
 
                     b.Property<string>("ProfileImage")
                         .HasMaxLength(512)
@@ -477,6 +567,27 @@ namespace Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.OrderItem", b =>
+                {
+                    b.HasOne("Domain.Entities.Order", "Order")
+                        .WithMany("OrderItems")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_item_order");
+
+                    b.HasOne("Domain.Entities.Recipe", "Recipe")
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_item_recipe");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Recipe");
+                });
+
             modelBuilder.Entity("Domain.Entities.Price", b =>
                 {
                     b.HasOne("Domain.Entities.Order", "Order")
@@ -524,6 +635,8 @@ namespace Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Domain.Entities.Order", b =>
                 {
+                    b.Navigation("OrderItems");
+
                     b.Navigation("Price");
                 });
 

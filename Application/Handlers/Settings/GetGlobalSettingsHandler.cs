@@ -37,6 +37,7 @@ public class GetGlobalSettingsHandler
             Id = settings.Id,
             CompanyProfitPercentage = settings.CompanyProfitPercentage,
             SalaryProfitPercentage = settings.SalaryProfitPercentage,
+            AutoRecalculateRecipeCost = settings.AutoRecalculateRecipeCost,
             LastUpdated = settings.LastUpdated
         };
 

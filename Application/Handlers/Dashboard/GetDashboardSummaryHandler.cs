@@ -15,7 +15,7 @@ public class GetDashboardSummaryHandler
 
     public async Task<ResultsData<DashboardMetrics>> Handle(GetDashboardSummaryCommand request, CancellationToken cancellationToken)
     {
-        var metrics = await _repository.GetDashboardMetrics(cancellationToken);
+        var metrics = await _repository.GetDashboardMetrics(request.Days, cancellationToken);
         return new ResultsData<DashboardMetrics>(metrics);
     }
 }

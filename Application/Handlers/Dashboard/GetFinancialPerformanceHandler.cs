@@ -15,7 +15,7 @@ public class GetFinancialPerformanceHandler
 
     public async Task<ResultsData<List<FinancialPerformance>>> Handle(GetFinancialPerformanceCommand request, CancellationToken cancellationToken)
     {
-        var data = await _repository.GetFinancialPerformance(cancellationToken);
+        var data = await _repository.GetFinancialPerformance(request.Days, cancellationToken);
         return new ResultsData<List<FinancialPerformance>>(data);
     }
 }

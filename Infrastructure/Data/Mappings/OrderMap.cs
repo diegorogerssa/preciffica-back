@@ -37,6 +37,16 @@ public class OrderMap : IEntityTypeConfiguration<Order>
         builder.Property(x => x.UserId)
             .IsRequired()
             .HasColumnName("user_id");
+
+        builder.Property(x => x.DeliveryFee)
+            .HasColumnName("delivery_fee")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.TotalValue)
+            .HasColumnName("total_value")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
         
         builder
             .HasOne(x => x.Recipe)

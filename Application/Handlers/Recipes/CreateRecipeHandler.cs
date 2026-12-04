@@ -16,10 +16,23 @@ public class CreateRecipeHandler
 
     public async Task<ResultsData<int>> Handle(CreateRecipeCommand request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return new ResultsData<int>(0, false, "O nome da receita é obrigatório.");
+        }
+
         var recipe = new Recipe
         {
-            Name = request.Name,
+            Name = request.Name.Trim(),
             Cost = request.Cost,
+            FinalWeight = request.FinalWeight,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            FixedCostsPercentage = request.FixedCostsPercentage,
+            VariableCostsPercentage = request.VariableCostsPercentage,
+            CardFeePercentage = request.CardFeePercentage,
+            PlatformFeePercentage = request.PlatformFeePercentage,
+            SuggestedPrice = request.SuggestedPrice,
+            SuggestedPlatformPrice = request.SuggestedPlatformPrice,
             FinalPrice = request.FinalPrice,
             ImageUrl = request.ImageUrl,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct

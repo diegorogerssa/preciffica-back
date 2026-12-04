@@ -24,6 +24,11 @@ public class GlobalSettingsMap : IEntityTypeConfiguration<GlobalSettings>
             .IsRequired()
             .HasColumnName("salary_profit_percentage")
             .HasColumnType("decimal(5,2)");
+
+        builder.Property(x => x.AutoRecalculateRecipeCost)
+            .IsRequired()
+            .HasColumnName("auto_recalculate_recipe_cost")
+            .HasDefaultValue(false);
         
         builder.Property(x => x.LastUpdated)
             .IsRequired()
