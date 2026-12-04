@@ -2,6 +2,15 @@ using Domain.Entities;
 using Domain.Results;
 namespace Domain.Contracts.Recipes;
 
+public class RecipeIngredientDto
+{
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public string Unit { get; set; } = "g";
+    public decimal Cost { get; set; }
+}
+
 public class RecipeDto
 {
     public int Id { get; set; }
@@ -9,4 +18,7 @@ public class RecipeDto
     public decimal Cost { get; set; }
     public decimal Margin { get; set; }
     public decimal SuggestedPrice { get; set; }
+    public decimal FinalPrice { get; set; }
+    public string? ImageUrl { get; set; }
+    public List<RecipeIngredientDto> Ingredients { get; set; } = new();
 }

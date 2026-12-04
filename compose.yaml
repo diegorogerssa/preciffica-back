@@ -11,6 +11,9 @@
       - DD_AGENT_HOST=datadog-agent
       - DD_SERVICE=preciffica-back
       - DD_ENV=prod
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
     volumes:
       - /opt/preciffica-back/data:/app/data
     depends_on:

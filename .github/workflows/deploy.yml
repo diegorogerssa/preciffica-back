@@ -32,4 +32,4 @@ jobs:
       - name: Build and start containers on Azure VM
         run: |
           ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
-            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' docker compose up -d --build"
+            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' docker compose up -d --build"

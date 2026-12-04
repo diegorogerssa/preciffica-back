@@ -16,6 +16,7 @@ builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<Application.Services.IRecipePricingService, Application.Services.RecipePricingService>();
+builder.Services.AddScoped<Domain.Services.IImageStorageService, Infrastructure.Services.CloudinaryService>();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

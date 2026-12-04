@@ -327,6 +327,9 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("fixed_costs_percentage");
 
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
