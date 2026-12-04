@@ -21,6 +21,8 @@ public class RecipeDto
     public decimal Margin { get; set; }
     public decimal FixedCostsPercentage { get; set; }
     public decimal VariableCostsPercentage { get; set; }
+    public decimal ProfitPercentage { get; set; }
+    public decimal Yield { get; set; }
     public decimal CardFeePercentage { get; set; }
     public decimal PlatformFeePercentage { get; set; }
     public decimal SuggestedPrice { get; set; }

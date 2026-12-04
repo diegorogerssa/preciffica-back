@@ -29,8 +29,9 @@ public class GetGlobalSettingsHandler
             settings = new GlobalSettings
             {
                 OwnerId = ownerId,
-                CompanyProfitPercentage = 15m,
-                SalaryProfitPercentage = 15m,
+                DefaultProfitPercentage = 100m,
+                CompanyProfitPercentage = 10m,
+                SalaryProfitPercentage = 90m,
                 AutoRecalculateRecipeCost = false,
                 LastUpdated = DateTime.UtcNow
             };
@@ -41,6 +42,7 @@ public class GetGlobalSettingsHandler
         var dto = new GlobalSettingsDto
         {
             Id = settings.Id,
+            DefaultProfitPercentage = settings.DefaultProfitPercentage,
             CompanyProfitPercentage = settings.CompanyProfitPercentage,
             SalaryProfitPercentage = settings.SalaryProfitPercentage,
             AutoRecalculateRecipeCost = settings.AutoRecalculateRecipeCost,

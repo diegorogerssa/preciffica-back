@@ -21,6 +21,17 @@ public class UpdateGlobalSettingsHandler
     public async Task<ResultsData<bool>> Handle(UpdateGlobalSettingsCommand request, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;
+        var splitSum = request.CompanyProfitPercentage + request.SalaryProfitPercentage;
+        if (request.CompanyProfitPercentage < 0 || request.SalaryProfitPercentage < 0 || Math.Abs(splitSum - 100m) > 0.01m)
+        {
+            return new ResultsData<bool>(false, false, "A soma de Lucro Empresa (%) e Lucro Salário (%) deve ser exatamente 100%.");
+        }
+
+        if (request.DefaultProfitPercentage.HasValue && request.DefaultProfitPercentage.Value < 0)
+        {
+            return new ResultsData<bool>(false, false, "O Lucro Geral Padrão (%) não pode ser negativo.");
+        }
+
         var settings = await _context.GlobalSettings
             .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
 
@@ -29,6 +40,7 @@ public class UpdateGlobalSettingsHandler
             settings = new GlobalSettings
             {
                 OwnerId = ownerId,
+                DefaultProfitPercentage = request.DefaultProfitPercentage ?? 100m,
                 CompanyProfitPercentage = request.CompanyProfitPercentage,
                 SalaryProfitPercentage = request.SalaryProfitPercentage,
                 AutoRecalculateRecipeCost = request.AutoRecalculateRecipeCost ?? false,
@@ -38,6 +50,10 @@ public class UpdateGlobalSettingsHandler
         }
         else
         {
+            if (request.DefaultProfitPercentage.HasValue)
+            {
+                settings.DefaultProfitPercentage = request.DefaultProfitPercentage.Value;
+            }
             settings.CompanyProfitPercentage = request.CompanyProfitPercentage;
             settings.SalaryProfitPercentage = request.SalaryProfitPercentage;
             if (request.AutoRecalculateRecipeCost.HasValue)
@@ -49,7 +65,6 @@ public class UpdateGlobalSettingsHandler
 
         if (settings.AutoRecalculateRecipeCost)
         {
-            var totalProfitPct = settings.CompanyProfitPercentage + settings.SalaryProfitPercentage;
             var recipes = await _context.Recipes
                 .Where(r => r.OwnerId == ownerId)
                 .Include(r => r.RecipeProducts)
@@ -67,10 +82,12 @@ public class UpdateGlobalSettingsHandler
 
                 recipe.Cost = newBaseCost;
                 var costWithTaxes = newBaseCost * (1m + (recipe.FixedCostsPercentage + recipe.VariableCostsPercentage) / 100m);
-                var directDenom = 1m - (totalProfitPct + recipe.CardFeePercentage) / 100m;
-                var platformDenom = 1m - (totalProfitPct + recipe.CardFeePercentage + recipe.PlatformFeePercentage) / 100m;
-                recipe.SuggestedPrice = directDenom > 0 ? Math.Round(costWithTaxes / directDenom, 2) : 0m;
-                recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(costWithTaxes / platformDenom, 2) : 0m;
+                var safeYield = recipe.Yield > 0 ? recipe.Yield : 1m;
+                var unitBaseSale = (costWithTaxes * (1m + recipe.ProfitPercentage / 100m)) / safeYield;
+                var directDenom = 1m - recipe.CardFeePercentage / 100m;
+                var platformDenom = 1m - recipe.PlatformFeePercentage / 100m;
+                recipe.SuggestedPrice = directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m;
+                recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m;
             }
         }
 
