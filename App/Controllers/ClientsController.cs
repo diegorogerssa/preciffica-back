@@ -1,51 +1,79 @@
-using Domain.Contracts.Clients;
-using Domain.Entities;
-using Domain.Results;
+using Application.Handlers.Clients;
+using Application.Handlers.Orders;
 using Infrastructure.Commands.Clients;
-using MediatR;
+using Infrastructure.Commands.Orders;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
+[Authorize]
 [Route("api/clients")]
-public class ClientsController : ControllerBase
+public class ClientsController : BaseApiController
 {
-    private readonly IMediator _mediator;
+    private readonly GetClientsHandler _getClients;
+    private readonly GetClientByIdHandler _getClientById;
+    private readonly CreateClientHandler _createClient;
+    private readonly UpdateClientHandler _updateClient;
+    private readonly DeleteClientHandler _deleteClient;
+    private readonly GetOrdersHandler _getOrders;
 
-    public ClientsController(IMediator mediator)
+    public ClientsController(
+        GetClientsHandler getClients,
+        GetClientByIdHandler getClientById,
+        CreateClientHandler createClient,
+        UpdateClientHandler updateClient,
+        DeleteClientHandler deleteClient,
+        GetOrdersHandler getOrders)
     {
-        _mediator = mediator;
+        _getClients = getClients;
+        _getClientById = getClientById;
+        _createClient = createClient;
+        _updateClient = updateClient;
+        _deleteClient = deleteClient;
+        _getOrders = getOrders;
     }
 
     [HttpGet(Name = "GetClients")]
     public async Task<IActionResult> GetAllClients(CancellationToken cancellationToken)
     {
-        var query = new GetClientsCommand();
-        var result = await _mediator.Send(query, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        var result = await _getClients.Handle(new GetClientsCommand(), cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetClientById(int id, CancellationToken cancellationToken)
+    {
+        var result = await _getClientById.Handle(id, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpGet("{id}/orders")]
+    public async Task<IActionResult> GetClientOrders(int id, CancellationToken cancellationToken)
+    {
+        var result = await _getOrders.Handle(new GetOrdersCommand { ClientId = id }, cancellationToken);
+        return FromResult(result);
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateClient([FromBody] CreateClientCommand command, CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        var result = await _createClient.Handle(command, cancellationToken);
+        return FromResult(result);
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateClient(int id, [FromBody] UpdateClientCommand command, CancellationToken cancellationToken)
     {
         command.Id = id;
-        var result = await _mediator.Send(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        var result = await _updateClient.Handle(command, cancellationToken);
+        return FromResult(result);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteClient(int id, CancellationToken cancellationToken)
     {
-        var command = new DeleteClientCommand { Id = id };
-        var result = await _mediator.Send(command, cancellationToken);
-        return result.IsSuccess ? Ok(result) : BadRequest(result.Message);
+        var result = await _deleteClient.Handle(new DeleteClientCommand { Id = id }, cancellationToken);
+        return FromResult(result);
     }
 }

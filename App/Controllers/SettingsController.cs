@@ -1,33 +1,39 @@
+using Application.Handlers.Settings;
 using Domain.Results;
 using Infrastructure.Commands.Settings;
-using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
-[ApiController]
+[Authorize]
 [Route("api/[controller]")]
-public class SettingsController : ControllerBase
+public class SettingsController : BaseApiController
 {
-    private readonly IMediator _mediator;
+    private readonly GetGlobalSettingsHandler _getSettings;
+    private readonly UpdateGlobalSettingsHandler _updateSettings;
 
-    public SettingsController(IMediator mediator)
+    public SettingsController(
+        GetGlobalSettingsHandler getSettings,
+        UpdateGlobalSettingsHandler updateSettings)
     {
-        _mediator = mediator;
+        _getSettings = getSettings;
+        _updateSettings = updateSettings;
     }
 
     [HttpGet]
-    public async Task<ResultsData<GlobalSettingsDto>> GetSettings(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSettings(CancellationToken cancellationToken)
     {
-        var query = new GetGlobalSettingsQuery();
-        return await _mediator.Send(query, cancellationToken);
+        var result = await _getSettings.Handle(new GetGlobalSettingsQuery(), cancellationToken);
+        return FromResult(result);
     }
 
     [HttpPut]
-    public async Task<ResultsData<bool>> UpdateSettings(
+    public async Task<IActionResult> UpdateSettings(
         [FromBody] UpdateGlobalSettingsCommand command,
         CancellationToken cancellationToken)
     {
-        return await _mediator.Send(command, cancellationToken);
+        var result = await _updateSettings.Handle(command, cancellationToken);
+        return FromResult(result);
     }
 }

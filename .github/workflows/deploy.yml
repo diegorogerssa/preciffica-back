@@ -1,0 +1,50 @@
+name: Deploy Preciffica Backend
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VM_SSH_KEY }}
+
+      - name: Sync files to Azure VM via rsync
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" "mkdir -p /opt/preciffica-back/data"
+          rsync -avz --delete \
+            --exclude='.git' \
+            --exclude='data/' \
+            --exclude='bin/' \
+            --exclude='obj/' \
+            ./ "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/preciffica-back/"
+
+      - name: Reset pre-auth SQLite database once (idempotent)
+        run: |
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" '
+            set -e
+            DATA_DIR="/opt/preciffica-back/data"
+            MARKER="$DATA_DIR/.auth_v1_reset_done"
+            if [ ! -f "$MARKER" ]; then
+              cd /opt/preciffica-back
+              docker compose stop app || true
+              rm -f "$DATA_DIR"/preciffica.db*
+              touch "$MARKER"
+              echo "Removed pre-auth SQLite database; EF Core will recreate it on startup."
+            fi
+          '
+
+      - name: Build and start containers on Azure VM
+        run: |
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' JWT_SECRET='${{ secrets.JWT_SECRET }}' CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}' docker compose up -d --build"

@@ -11,12 +11,16 @@ public class DataContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new AccountMap());
+        modelBuilder.ApplyConfiguration(new ExternalLoginMap());
+        modelBuilder.ApplyConfiguration(new RefreshTokenMap());
         modelBuilder.ApplyConfiguration(new UserMap());
         modelBuilder.ApplyConfiguration(new RecipeMap());
         modelBuilder.ApplyConfiguration(new ProductMap());
         modelBuilder.ApplyConfiguration(new PriceMap());
         modelBuilder.ApplyConfiguration(new PlatformFeeMap());
         modelBuilder.ApplyConfiguration(new OrderMap());
+        modelBuilder.ApplyConfiguration(new OrderItemMap());
         modelBuilder.ApplyConfiguration(new AddressMap());
         modelBuilder.ApplyConfiguration(new HistoricalProductPriceMap());
         modelBuilder.ApplyConfiguration(new RecipeProductMap());
@@ -26,12 +30,16 @@ public class DataContext : DbContext
         base.OnModelCreating(modelBuilder);
     }
 
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Price> Prices => Set<Price>();
     public DbSet<PlatformFee> PlatformFees => Set<PlatformFee>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Address> Addresses => Set<Address>();
     public DbSet<HistoricalProductPrice> HistoricalProductPrices => Set<HistoricalProductPrice>();
     public DbSet<GlobalSettings> GlobalSettings => Set<GlobalSettings>();

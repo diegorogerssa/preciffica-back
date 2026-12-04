@@ -1,11 +1,9 @@
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Orders;
-using MediatR;
-
 namespace Application.Handlers.Orders;
 
-public class DeleteOrderHandler : IRequestHandler<DeleteOrderCommand, ResultsData<bool>>
+public class DeleteOrderHandler
 {
     private readonly IOrderRepository _repository;
 
@@ -20,6 +18,6 @@ public class DeleteOrderHandler : IRequestHandler<DeleteOrderCommand, ResultsDat
         
         return success 
             ? new ResultsData<bool>(true, true)
-            : new ResultsData<bool>(false, false, "Order not found");
+            : new ResultsData<bool>(false, false, "Pedido não encontrado.");
     }
 }

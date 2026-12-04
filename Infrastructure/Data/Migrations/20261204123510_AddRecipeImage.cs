@@ -5,26 +5,24 @@
 namespace Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddUnitToProduct : Migration
+    public partial class AddRecipeImage : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
-                name: "unit",
-                table: "Product",
-                type: "VARCHAR",
-                maxLength: 10,
-                nullable: false,
-                defaultValue: "g");
+                name: "ImageUrl",
+                table: "Recipe",
+                type: "TEXT",
+                nullable: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "unit",
-                table: "Product");
+                name: "ImageUrl",
+                table: "Recipe");
         }
     }
 }

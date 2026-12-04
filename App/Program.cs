@@ -1,45 +1,147 @@
-using System.Reflection;
-using Infrastructure;
-using Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
+using System.Text;
+using System.Text.Json;
+using App.Services;
+using Application.Handlers.Auth;
 using Domain.Repository;
+using Domain.Results;
+using Domain.Services;
+using Infrastructure.Data;
 using Infrastructure.Repository;
+using Infrastructure.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure o DbContext com PostgreSQL
+// Configure o DbContext com SQLite
 builder.Services.AddDbContext<DataContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<Application.Services.IRecipePricingService, Application.Services.RecipePricingService>();
+builder.Services.AddScoped<IImageStorageService, CloudinaryService>();
+
+// Configure JWT Bearer Authentication
+var jwtSecret = builder.Configuration["JWT_SECRET"]
+    ?? Environment.GetEnvironmentVariable("JWT_SECRET")
+    ?? builder.Configuration["Jwt:Secret"]
+    ?? "preciffica-dev-jwt-secret-key-change-in-production-32chars!";
+var jwtIssuer = builder.Configuration["JWT_ISSUER"]
+    ?? Environment.GetEnvironmentVariable("JWT_ISSUER")
+    ?? builder.Configuration["Jwt:Issuer"]
+    ?? "preciffica-api";
+var jwtAudience = builder.Configuration["JWT_AUDIENCE"]
+    ?? Environment.GetEnvironmentVariable("JWT_AUDIENCE")
+    ?? builder.Configuration["Jwt:Audience"]
+    ?? "preciffica-front";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                var payload = JsonSerializer.Serialize(
+                    ResultsData<object>.Error("Não autorizado. Faça login para continuar."),
+                    new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                await context.Response.WriteAsync(payload);
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-// builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
-
-builder.Services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssemblyContaining<Application.Handlers.GetAllProductsHandler>());
+// Register Application Handlers directly (without MediatR)
+builder.Services.AddScoped<Application.Handlers.GetAllProductsHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.GetProductByIdHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.CreateProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.UpdateProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.DeleteProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.GetProductPriceHistoryHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.AddProductPurchaseHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.GetOrdersHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.GetOrderByIdHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.CreateOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.UpdateOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.UpdateOrderStatusHandler>();
+builder.Services.AddScoped<Application.Handlers.Orders.DeleteOrderHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipesHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipeByIdHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.CreateRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.DeleteRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.CalculateRecipePricingHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.GetClientsHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.GetClientByIdHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.CreateClientHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.UpdateClientHandler>();
+builder.Services.AddScoped<Application.Handlers.Clients.DeleteClientHandler>();
+builder.Services.AddScoped<Application.Handlers.Dashboard.GetDashboardSummaryHandler>();
+builder.Services.AddScoped<Application.Handlers.Dashboard.GetFinancialPerformanceHandler>();
+builder.Services.AddScoped<Application.Handlers.Dashboard.GetTopSellingProductsHandler>();
+builder.Services.AddScoped<Application.Handlers.Settings.GetGlobalSettingsHandler>();
+builder.Services.AddScoped<Application.Handlers.Settings.UpdateGlobalSettingsHandler>();
 
 // Configure CORS for frontend
+var allowedOrigins = (builder.Configuration["CORS_ORIGINS"] ?? Environment.GetEnvironmentVariable("CORS_ORIGINS"))
+    ?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Vite default port
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        if (allowedOrigins != null && allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithOrigins("http://localhost:5173")
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
     });
 });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+    db.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -49,6 +151,7 @@ app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

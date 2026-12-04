@@ -1,10 +1,6 @@
-using Domain.Entities;
-using Domain.Results;
-using MediatR;
-
 namespace Infrastructure.Commands.Dashboard;
 
-public class GetFinancialPerformanceCommand : IRequest<ResultsData<List<FinancialPerformance>>>
+public class GetFinancialPerformanceCommand
 {
-    
+    public int Days { get; set; } = 7;
 }

@@ -3,11 +3,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Recipes;
-using MediatR;
-
 namespace Application.Handlers.Recipes;
 
-public class CreateRecipeHandler : IRequestHandler<CreateRecipeCommand, ResultsData<int>>
+public class CreateRecipeHandler
 {
     private readonly IRecipeRepository _repository;
 
@@ -18,10 +16,31 @@ public class CreateRecipeHandler : IRequestHandler<CreateRecipeCommand, ResultsD
 
     public async Task<ResultsData<int>> Handle(CreateRecipeCommand request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return new ResultsData<int>(0, false, "O nome da receita é obrigatório.");
+        }
+
         var recipe = new Recipe
         {
-            Name = request.Name,
-            Cost = request.Cost
+            Name = request.Name.Trim(),
+            Cost = request.Cost,
+            FinalWeight = request.FinalWeight,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            FixedCostsPercentage = request.FixedCostsPercentage,
+            VariableCostsPercentage = request.VariableCostsPercentage,
+            CardFeePercentage = request.CardFeePercentage,
+            PlatformFeePercentage = request.PlatformFeePercentage,
+            SuggestedPrice = request.SuggestedPrice,
+            SuggestedPlatformPrice = request.SuggestedPlatformPrice,
+            FinalPrice = request.FinalPrice,
+            ImageUrl = request.ImageUrl,
+            ImagePublicId = request.ImagePublicId,
+            RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
+            {
+                ProductId = i.ProductId,
+                Quantity = i.Quantity
+            }).ToList() ?? new List<RecipeProduct>()
         };
 
         var recipeId = await _repository.CreateRecipe(recipe, cancellationToken);

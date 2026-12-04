@@ -14,6 +14,24 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
         
         builder.Property(x => x.Id)
             .ValueGeneratedOnAdd();
+
+        builder.Property(x => x.OwnerId)
+            .IsRequired()
+            .HasColumnName("owner_id");
+
+        builder.Property(x => x.ImagePublicId)
+            .HasColumnName("image_public_id")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.HasIndex(x => x.OwnerId);
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .HasConstraintName("fk_recipe_owner")
+            .OnDelete(DeleteBehavior.Cascade);
         
         builder.Property(x => x.Name)
             .IsRequired()
@@ -25,6 +43,16 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .IsRequired()
             .HasColumnName("cost")
             .HasColumnType("DECIMAL(18,2)");
+
+        builder.Property(x => x.FinalWeight)
+            .HasColumnName("final_weight")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.Description)
+            .HasColumnName("description")
+            .HasColumnType("TEXT")
+            .IsRequired(false);
         
         builder.Property(x => x.FixedCostsPercentage)
             .HasColumnName("fixed_costs_percentage")
@@ -48,6 +76,11 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
         
         builder.Property(x => x.SuggestedPrice)
             .HasColumnName("suggested_price")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.SuggestedPlatformPrice)
+            .HasColumnName("suggested_platform_price")
             .HasColumnType("DECIMAL(18,2)")
             .HasDefaultValue(0);
         

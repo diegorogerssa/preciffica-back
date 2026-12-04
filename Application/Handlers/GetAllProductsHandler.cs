@@ -3,12 +3,11 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Products;
-using MediatR;
 using Infrastructure.Data; // Added for DataContext
 
 namespace Application.Handlers;
 
-public class GetAllProductsHandler : IRequestHandler<GetProductsCommand, ResultsData<List<Product>>>
+public class GetAllProductsHandler
 {
     private readonly IProductRepository _repository;
 

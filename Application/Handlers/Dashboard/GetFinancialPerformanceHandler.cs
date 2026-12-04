@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Dashboard;
-using MediatR;
-
 namespace Application.Handlers.Dashboard;
 
-public class GetFinancialPerformanceHandler : IRequestHandler<GetFinancialPerformanceCommand, ResultsData<List<FinancialPerformance>>>
+public class GetFinancialPerformanceHandler
 {
     private readonly IOrderRepository _repository;
 
@@ -17,7 +15,7 @@ public class GetFinancialPerformanceHandler : IRequestHandler<GetFinancialPerfor
 
     public async Task<ResultsData<List<FinancialPerformance>>> Handle(GetFinancialPerformanceCommand request, CancellationToken cancellationToken)
     {
-        var data = await _repository.GetFinancialPerformance(cancellationToken);
+        var data = await _repository.GetFinancialPerformance(request.Days, cancellationToken);
         return new ResultsData<List<FinancialPerformance>>(data);
     }
 }

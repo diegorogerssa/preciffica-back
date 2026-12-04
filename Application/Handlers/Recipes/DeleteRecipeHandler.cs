@@ -1,11 +1,9 @@
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Recipes;
-using MediatR;
-
 namespace Application.Handlers.Recipes;
 
-public class DeleteRecipeHandler : IRequestHandler<DeleteRecipeCommand, ResultsData<bool>>
+public class DeleteRecipeHandler
 {
     private readonly IRecipeRepository _repository;
 

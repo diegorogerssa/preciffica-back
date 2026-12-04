@@ -14,6 +14,18 @@ public class OrderMap : IEntityTypeConfiguration<Order>
         builder.Property(x => x.Id)
             .ValueGeneratedOnAdd();
 
+        builder.Property(x => x.OwnerId)
+            .IsRequired()
+            .HasColumnName("owner_id");
+
+        builder.HasIndex(x => x.OwnerId);
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .HasConstraintName("fk_order_owner")
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(x => x.PlatformId)
             .IsRequired()
             .HasColumnName("platform_id")
@@ -37,6 +49,16 @@ public class OrderMap : IEntityTypeConfiguration<Order>
         builder.Property(x => x.UserId)
             .IsRequired()
             .HasColumnName("user_id");
+
+        builder.Property(x => x.DeliveryFee)
+            .HasColumnName("delivery_fee")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.TotalValue)
+            .HasColumnName("total_value")
+            .HasColumnType("DECIMAL(18,2)")
+            .HasDefaultValue(0);
         
         builder
             .HasOne(x => x.Recipe)

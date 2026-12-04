@@ -5,33 +5,26 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Infrastructure.Data.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20251119202459_MakeDateOfBirthOptional")]
-    partial class MakeDateOfBirthOptional
+    [Migration("20261204151044_AddRecipeFieldsAndAutoRecalculate")]
+    partial class AddRecipeFieldsAndAutoRecalculate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.11")
-                .HasAnnotation("Relational:MaxIdentifierLength", 63);
-
-            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
 
             modelBuilder.Entity("Domain.Entities.Address", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("City")
                         .IsRequired()
@@ -62,7 +55,7 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnName("street");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer")
+                        .HasColumnType("INTEGER")
                         .HasColumnName("user_id");
 
                     b.Property<string>("ZipCode")
@@ -79,16 +72,43 @@ namespace Infrastructure.Data.Migrations
                     b.ToTable("Address", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.GlobalSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AutoRecalculateRecipeCost")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("auto_recalculate_recipe_cost");
+
+                    b.Property<decimal>("CompanyProfitPercentage")
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("company_profit_percentage");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("last_updated");
+
+                    b.Property<decimal>("SalaryProfitPercentage")
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("salary_profit_percentage");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GlobalSettings", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.HistoricalProductPrice", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ProductId")
-                        .HasColumnType("integer")
+                        .HasColumnType("INTEGER")
                         .HasColumnName("product_id");
 
                     b.Property<DateTime>("dateRecorded")
@@ -110,28 +130,44 @@ namespace Infrastructure.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<decimal>("CardFee")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("CompanyProfit")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("DateOrder")
                         .HasColumnType("TIMESTAMP")
                         .HasColumnName("date_order");
+
+                    b.Property<decimal>("NetProfit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PlatformFeeAmount")
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("PlatformId")
                         .HasColumnType("INT")
                         .HasColumnName("platform_id");
 
                     b.Property<int>("RecipeId")
-                        .HasColumnType("integer")
+                        .HasColumnType("INTEGER")
                         .HasColumnName("recipe_id");
+
+                    b.Property<decimal>("SalaryProfit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SaleType")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")
                         .HasColumnType("INT")
                         .HasColumnName("status");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer")
+                        .HasColumnType("INTEGER")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id");
@@ -149,12 +185,9 @@ namespace Infrastructure.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
+                    b.Property<int>("Name")
                         .HasMaxLength(255)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("name");
@@ -172,16 +205,14 @@ namespace Infrastructure.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("CompanyProfit")
                         .HasColumnType("DECIMAL(18,2)")
                         .HasColumnName("company_profit");
 
                     b.Property<int>("OrderId")
-                        .HasColumnType("integer")
+                        .HasColumnType("INTEGER")
                         .HasColumnName("order_id");
 
                     b.Property<decimal>("ProfitSalary")
@@ -208,13 +239,42 @@ namespace Infrastructure.Data.Migrations
                     b.ToTable("Price", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.PriceHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTime>("PurchaseDate")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("purchase_date");
+
+                    b.Property<string>("Supplier")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("supplier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("PriceHistory", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Product", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -235,6 +295,14 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("VARCHAR")
                         .HasColumnName("supplier");
 
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("VARCHAR")
+                        .HasDefaultValue("g")
+                        .HasColumnName("unit");
+
                     b.HasKey("Id");
 
                     b.ToTable("Product", (string)null);
@@ -244,19 +312,72 @@ namespace Infrastructure.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<decimal>("CardFeePercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(5,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("card_fee_percentage");
 
                     b.Property<decimal>("Cost")
                         .HasColumnType("DECIMAL(18,2)")
                         .HasColumnName("cost");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("FinalPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("final_price");
+
+                    b.Property<decimal>("FinalWeight")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("final_weight");
+
+                    b.Property<decimal>("FixedCostsPercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(5,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("fixed_costs_percentage");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("name");
+
+                    b.Property<decimal>("PlatformFeePercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(5,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("platform_fee_percentage");
+
+                    b.Property<decimal>("SuggestedPlatformPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("suggested_platform_price");
+
+                    b.Property<decimal>("SuggestedPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("suggested_price");
+
+                    b.Property<decimal>("VariableCostsPercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DECIMAL(5,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("variable_costs_percentage");
 
                     b.HasKey("Id");
 
@@ -266,10 +387,10 @@ namespace Infrastructure.Data.Migrations
             modelBuilder.Entity("Domain.Entities.RecipeProduct", b =>
                 {
                     b.Property<int>("RecipeId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ProductId")
-                        .HasColumnType("integer");
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Quantity")
                         .HasColumnType("DECIMAL(18,2)")
@@ -290,9 +411,7 @@ namespace Infrastructure.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("DateOfBirth")
                         .HasColumnType("TIMESTAMP")
@@ -395,6 +514,18 @@ namespace Infrastructure.Data.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("Domain.Entities.PriceHistory", b =>
+                {
+                    b.HasOne("Domain.Entities.Product", "Product")
+                        .WithMany("PriceHistories")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_history_product");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Domain.Entities.RecipeProduct", b =>
                 {
                     b.HasOne("Domain.Entities.Product", "Product")
@@ -423,6 +554,8 @@ namespace Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Domain.Entities.Product", b =>
                 {
+                    b.Navigation("PriceHistories");
+
                     b.Navigation("PricesProducts");
 
                     b.Navigation("RecipeProducts");

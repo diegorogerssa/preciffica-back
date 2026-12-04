@@ -2,11 +2,9 @@ using Domain.Entities;
 using Domain.Results;
 using Domain.Repository;
 using Infrastructure.Commands.Dashboard;
-using MediatR;
-
 namespace Application.Handlers.Dashboard;
 
-public class GetTopSellingProductsHandler : IRequestHandler<GetTopSellingProductsCommand, ResultsData<List<TopSellingProduct>>>
+public class GetTopSellingProductsHandler
 {
     private readonly IOrderRepository _repository;
 
@@ -17,7 +15,7 @@ public class GetTopSellingProductsHandler : IRequestHandler<GetTopSellingProduct
 
     public async Task<ResultsData<List<TopSellingProduct>>> Handle(GetTopSellingProductsCommand request, CancellationToken cancellationToken)
     {
-        var data = await _repository.GetTopSellingProducts(cancellationToken);
+        var data = await _repository.GetTopSellingProducts(request.Days, cancellationToken);
         return new ResultsData<List<TopSellingProduct>>(data);
     }
 }
