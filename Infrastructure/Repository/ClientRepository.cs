@@ -1,6 +1,7 @@
 using Domain.Contracts.Clients;
 using Domain.Entities;
 using Domain.Repository;
+using Domain.Services;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,17 +10,20 @@ namespace Infrastructure.Repository;
 public class ClientRepository : IClientRepository
 {
     private readonly DataContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public ClientRepository(DataContext context)
+    public ClientRepository(DataContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<List<ClientDto>> GetAllClients(CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var users = await _context.Users
             .Include(u => u.Address)
-            .Where(u => !u.IsAdmin)
+            .Where(u => u.OwnerId == ownerId && !u.IsAdmin)
             .OrderBy(u => u.Name)
             .ToListAsync(cancellationToken);
 
@@ -28,15 +32,17 @@ public class ClientRepository : IClientRepository
 
     public async Task<ClientDto?> GetClientById(int id, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         var user = await _context.Users
             .Include(u => u.Address)
-            .FirstOrDefaultAsync(u => u.Id == id && !u.IsAdmin, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == id && u.OwnerId == ownerId && !u.IsAdmin, cancellationToken);
 
         return user == null ? null : MapToDto(user);
     }
 
     public async Task<int> CreateClient(User client, CancellationToken cancellationToken)
     {
+        client.OwnerId = _currentUser.AccountId;
         _context.Users.Add(client);
         await _context.SaveChangesAsync(cancellationToken);
         return client.Id;
@@ -44,7 +50,9 @@ public class ClientRepository : IClientRepository
 
     public async Task<bool> UpdateClient(User client, CancellationToken cancellationToken)
     {
-        var existing = await _context.Users.FindAsync(new object[] { client.Id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var existing = await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == client.Id && u.OwnerId == ownerId, cancellationToken);
         if (existing == null) return false;
 
         existing.Name = client.Name;
@@ -58,7 +66,9 @@ public class ClientRepository : IClientRepository
 
     public async Task<bool> DeleteClient(int id, CancellationToken cancellationToken)
     {
-        var client = await _context.Users.FindAsync(new object[] { id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var client = await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == id && u.OwnerId == ownerId, cancellationToken);
         if (client == null) return false;
 
         _context.Users.Remove(client);
@@ -68,7 +78,9 @@ public class ClientRepository : IClientRepository
 
     public async Task<bool> HasOrders(int clientId, CancellationToken cancellationToken)
     {
-        return await _context.Orders.AnyAsync(o => o.UserId == clientId, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        return await _context.Orders
+            .AnyAsync(o => o.UserId == clientId && o.OwnerId == ownerId, cancellationToken);
     }
 
     private static ClientDto MapToDto(User u)

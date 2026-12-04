@@ -27,6 +27,7 @@ public class RecipeDto
     public decimal SuggestedPlatformPrice { get; set; }
     public decimal FinalPrice { get; set; }
     public string? ImageUrl { get; set; }
+    public string? ImagePublicId { get; set; }
     public decimal CurrentIngredientsCost { get; set; }
     public bool HasOutdatedIngredientCost { get; set; }
     public List<RecipeIngredientDto> Ingredients { get; set; } = new();

@@ -1,9 +1,11 @@
 using Application.Handlers.Dashboard;
 using Infrastructure.Commands.Dashboard;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
+[Authorize]
 [Route("api/dashboard")]
 public class DashboardController : BaseApiController
 {

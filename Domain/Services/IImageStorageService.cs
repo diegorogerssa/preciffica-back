@@ -1,6 +1,9 @@
 namespace Domain.Services;
 
+public record ImageUploadResult(string Url, string PublicId);
+
 public interface IImageStorageService
 {
-    Task<string> UploadImageAsync(Stream fileStream, string fileName, CancellationToken cancellationToken = default);
+    Task<ImageUploadResult> UploadImageAsync(Stream fileStream, string fileName, int ownerId, CancellationToken cancellationToken = default);
+    Task DeleteImageAsync(string publicId, CancellationToken cancellationToken = default);
 }

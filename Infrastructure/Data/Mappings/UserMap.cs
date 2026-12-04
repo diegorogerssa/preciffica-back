@@ -14,6 +14,18 @@ public class UserMap : IEntityTypeConfiguration<User>
         
         builder.Property(x => x.Id)
             .ValueGeneratedOnAdd();
+
+        builder.Property(x => x.OwnerId)
+            .IsRequired()
+            .HasColumnName("owner_id");
+
+        builder.HasIndex(x => x.OwnerId);
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .HasConstraintName("fk_user_owner")
+            .OnDelete(DeleteBehavior.Cascade);
         
         builder.Property(x => x.Name)
             .IsRequired()

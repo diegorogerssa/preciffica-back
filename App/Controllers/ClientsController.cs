@@ -2,10 +2,12 @@ using Application.Handlers.Clients;
 using Application.Handlers.Orders;
 using Infrastructure.Commands.Clients;
 using Infrastructure.Commands.Orders;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
+[Authorize]
 [Route("api/clients")]
 public class ClientsController : BaseApiController
 {

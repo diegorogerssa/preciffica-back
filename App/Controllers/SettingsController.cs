@@ -1,10 +1,12 @@
 using Application.Handlers.Settings;
 using Domain.Results;
 using Infrastructure.Commands.Settings;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
+[Authorize]
 [Route("api/[controller]")]
 public class SettingsController : BaseApiController
 {

@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Repository;
+using Domain.Services;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,26 +9,33 @@ namespace Infrastructure.Repository;
 public class ProductRepository : IProductRepository
 {
     private readonly DataContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public ProductRepository(DataContext context)
+    public ProductRepository(DataContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<List<Product>> GetAllProducts(CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         return await _context.Products
+            .Where(p => p.OwnerId == ownerId)
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<Product?> GetProductById(int id, CancellationToken cancellationToken)
     {
-        return await _context.Products.FindAsync(new object[] { id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        return await _context.Products
+            .FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId, cancellationToken);
     }
 
     public async Task<int> CreateProduct(Product product, CancellationToken cancellationToken)
     {
+        product.OwnerId = _currentUser.AccountId;
         product.Unit = string.IsNullOrWhiteSpace(product.Unit) ? "g" : product.Unit.Trim().ToLowerInvariant();
         _context.Products.Add(product);
         await _context.SaveChangesAsync(cancellationToken);
@@ -46,7 +54,9 @@ public class ProductRepository : IProductRepository
 
     public async Task<bool> UpdateProduct(Product product, CancellationToken cancellationToken)
     {
-        var existing = await _context.Products.FindAsync(new object[] { product.Id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var existing = await _context.Products
+            .FirstOrDefaultAsync(p => p.Id == product.Id && p.OwnerId == ownerId, cancellationToken);
         if (existing == null) return false;
 
         var priceChanged = existing.Price != product.Price;
@@ -71,7 +81,7 @@ public class ProductRepository : IProductRepository
 
         if (costChanged)
         {
-            await RecalculateAffectedRecipesIfEnabled(existing.Id, cancellationToken);
+            await RecalculateAffectedRecipesIfEnabled(existing.Id, ownerId, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -80,7 +90,9 @@ public class ProductRepository : IProductRepository
 
     public async Task<bool> DeleteProduct(int id, CancellationToken cancellationToken)
     {
-        var product = await _context.Products.FindAsync(new object[] { id }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var product = await _context.Products
+            .FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId, cancellationToken);
         if (product == null) return false;
 
         _context.Products.Remove(product);
@@ -90,20 +102,25 @@ public class ProductRepository : IProductRepository
 
     public async Task<bool> IsProductUsedInRecipes(int id, CancellationToken cancellationToken)
     {
-        return await _context.RecipeProducts.AnyAsync(rp => rp.ProductId == id, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        return await _context.RecipeProducts
+            .AnyAsync(rp => rp.ProductId == id && rp.Recipe.OwnerId == ownerId, cancellationToken);
     }
 
     public async Task<List<PriceHistory>> GetPriceHistory(int productId, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.AccountId;
         return await _context.PriceHistories
-            .Where(ph => ph.ProductId == productId)
+            .Where(ph => ph.ProductId == productId && ph.Product.OwnerId == ownerId)
             .OrderBy(ph => ph.PurchaseDate)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> AddPurchase(int productId, decimal price, string supplier, DateTime purchaseDate, CancellationToken cancellationToken)
     {
-        var existing = await _context.Products.FindAsync(new object[] { productId }, cancellationToken);
+        var ownerId = _currentUser.AccountId;
+        var existing = await _context.Products
+            .FirstOrDefaultAsync(p => p.Id == productId && p.OwnerId == ownerId, cancellationToken);
         if (existing == null) return false;
 
         var cleanSupplier = string.IsNullOrWhiteSpace(supplier) ? (existing.Supplier ?? "Fornecedor padrão") : supplier.Trim();
@@ -122,23 +139,24 @@ public class ProductRepository : IProductRepository
 
         if (priceChanged)
         {
-            await RecalculateAffectedRecipesIfEnabled(existing.Id, cancellationToken);
+            await RecalculateAffectedRecipesIfEnabled(existing.Id, ownerId, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    private async Task RecalculateAffectedRecipesIfEnabled(int productId, CancellationToken cancellationToken)
+    private async Task RecalculateAffectedRecipesIfEnabled(int productId, int ownerId, CancellationToken cancellationToken)
     {
-        var settings = await _context.GlobalSettings.FirstOrDefaultAsync(cancellationToken);
+        var settings = await _context.GlobalSettings
+            .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
         if (settings == null || !settings.AutoRecalculateRecipeCost) return;
 
         var totalProfitPct = settings.CompanyProfitPercentage + settings.SalaryProfitPercentage;
         var affectedRecipes = await _context.Recipes
             .Include(r => r.RecipeProducts)
             .ThenInclude(rp => rp.Product)
-            .Where(r => r.RecipeProducts.Any(rp => rp.ProductId == productId))
+            .Where(r => r.OwnerId == ownerId && r.RecipeProducts.Any(rp => rp.ProductId == productId))
             .ToListAsync(cancellationToken);
 
         foreach (var recipe in affectedRecipes)

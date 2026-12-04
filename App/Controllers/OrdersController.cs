@@ -1,9 +1,11 @@
 using Application.Handlers.Orders;
 using Infrastructure.Commands.Orders;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
+[Authorize]
 [Route("api/orders")]
 public class OrdersController : BaseApiController
 {

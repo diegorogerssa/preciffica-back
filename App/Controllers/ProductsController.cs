@@ -1,10 +1,12 @@
 using Application.Handlers;
 using Application.Handlers.Products;
 using Infrastructure.Commands.Products;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
+[Authorize]
 [Route("api/products")]
 public class ProductsController : BaseApiController
 {

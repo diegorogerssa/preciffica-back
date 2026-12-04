@@ -2,10 +2,12 @@ using Application.Handlers.Recipes;
 using Domain.Results;
 using Domain.Services;
 using Infrastructure.Commands.Recipes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace App.Controllers;
 
+[Authorize]
 [Route("api/recipes")]
 public class RecipesController : BaseApiController
 {
@@ -16,6 +18,7 @@ public class RecipesController : BaseApiController
     private readonly DeleteRecipeHandler _deleteRecipe;
     private readonly CalculateRecipePricingHandler _calculatePricing;
     private readonly IImageStorageService _imageStorage;
+    private readonly ICurrentUserService _currentUser;
 
     private static readonly string[] AllowedImageContentTypes = { "image/jpeg", "image/png", "image/webp" };
     private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
@@ -28,7 +31,8 @@ public class RecipesController : BaseApiController
         UpdateRecipeHandler updateRecipe,
         DeleteRecipeHandler deleteRecipe,
         CalculateRecipePricingHandler calculatePricing,
-        IImageStorageService imageStorage)
+        IImageStorageService imageStorage,
+        ICurrentUserService currentUser)
     {
         _getRecipes = getRecipes;
         _getRecipeById = getRecipeById;
@@ -37,6 +41,7 @@ public class RecipesController : BaseApiController
         _deleteRecipe = deleteRecipe;
         _calculatePricing = calculatePricing;
         _imageStorage = imageStorage;
+        _currentUser = currentUser;
     }
 
     [HttpGet(Name = "GetRecipes")]
@@ -87,22 +92,22 @@ public class RecipesController : BaseApiController
     {
         if (file == null || file.Length == 0)
         {
-            return FromResult(ResultsData<string>.Error("Nenhum arquivo enviado."));
+            return FromResult(ResultsData<ImageUploadResult>.Error("Nenhum arquivo enviado."));
         }
 
         if (file.Length > MaxImageSizeBytes)
         {
-            return FromResult(ResultsData<string>.Error("A imagem excede o limite máximo de 5 MB."));
+            return FromResult(ResultsData<ImageUploadResult>.Error("A imagem excede o limite máximo de 5 MB."));
         }
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!AllowedImageExtensions.Contains(extension) || !AllowedImageContentTypes.Contains(file.ContentType.ToLowerInvariant()))
         {
-            return FromResult(ResultsData<string>.Error("Formato de imagem inválido. Envie JPG, PNG ou WEBP."));
+            return FromResult(ResultsData<ImageUploadResult>.Error("Formato de imagem inválido. Envie JPG, PNG ou WEBP."));
         }
 
         await using var stream = file.OpenReadStream();
-        var url = await _imageStorage.UploadImageAsync(stream, file.FileName, cancellationToken);
-        return FromResult(ResultsData<string>.Success(url));
+        var uploaded = await _imageStorage.UploadImageAsync(stream, file.FileName, _currentUser.AccountId, cancellationToken);
+        return FromResult(ResultsData<ImageUploadResult>.Success(uploaded));
     }
 }

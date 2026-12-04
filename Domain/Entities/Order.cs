@@ -6,11 +6,14 @@ namespace Domain.Entities;
 public class Order
 {
     public int Id { get; set; }
+    public int OwnerId { get; set; }
     public DateTime DateOrder { get; set; }
     public StatusOrderEnum Status { get; set; }
     public int RecipeId { get; set; }
     public int UserId { get; set; }
     public int PlatformId { get; set; }
+
+    public Account Owner { get; set; } = null!;
     
     // Financial Tracking
     public SaleType SaleType { get; set; }                 // Direta ou Plataforma

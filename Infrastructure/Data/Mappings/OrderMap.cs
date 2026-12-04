@@ -14,6 +14,18 @@ public class OrderMap : IEntityTypeConfiguration<Order>
         builder.Property(x => x.Id)
             .ValueGeneratedOnAdd();
 
+        builder.Property(x => x.OwnerId)
+            .IsRequired()
+            .HasColumnName("owner_id");
+
+        builder.HasIndex(x => x.OwnerId);
+
+        builder.HasOne(x => x.Owner)
+            .WithMany()
+            .HasForeignKey(x => x.OwnerId)
+            .HasConstraintName("fk_order_owner")
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(x => x.PlatformId)
             .IsRequired()
             .HasColumnName("platform_id")
