@@ -17,6 +17,8 @@ public class OrderDto
     public int RecipeId { get; set; }
     public DateTime Date { get; set; }
     public string ClientName { get; set; } = string.Empty;
+    public string? ClientPhone { get; set; }
+    public string? ClientLocation { get; set; }
     public string ItemsSummary { get; set; } = string.Empty;
     public string SaleType { get; set; } = "Direct";
     public decimal DeliveryFee { get; set; }

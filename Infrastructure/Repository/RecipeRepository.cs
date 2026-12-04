@@ -124,7 +124,12 @@ public class RecipeRepository : IRecipeRepository
                 : 0m
         }).ToList();
 
-        var currentIngredientsCost = Math.Round(ingredients.Sum(i => i.Cost), 2);
+        var currentIngredientsCost = Math.Round(
+            r.RecipeProducts.Sum(rp =>
+                rp.Product != null && rp.Product.PackageQuantity > 0
+                    ? (rp.Product.Price / rp.Product.PackageQuantity) * rp.Quantity
+                    : 0m),
+            2);
         var hasOutdatedCost = ingredients.Count > 0 && Math.Abs(currentIngredientsCost - r.Cost) >= 0.01m;
 
         var costWithTaxes = r.Cost * (1m + (r.FixedCostsPercentage + r.VariableCostsPercentage) / 100m);
