@@ -28,3 +28,7 @@ out/
 *.log
 logs/
 tmp/
+
+# Local specs
+docs/specs.md
+
