@@ -29,6 +29,8 @@ public class UpdateRecipeHandler
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             FixedCostsPercentage = request.FixedCostsPercentage,
             VariableCostsPercentage = request.VariableCostsPercentage,
+            ProfitPercentage = request.ProfitPercentage < 0 ? 0 : request.ProfitPercentage,
+            Yield = request.Yield > 0 ? request.Yield : 1m,
             CardFeePercentage = request.CardFeePercentage,
             PlatformFeePercentage = request.PlatformFeePercentage,
             SuggestedPrice = request.SuggestedPrice,

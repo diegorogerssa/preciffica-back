@@ -152,7 +152,6 @@ public class ProductRepository : IProductRepository
             .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
         if (settings == null || !settings.AutoRecalculateRecipeCost) return;
 
-        var totalProfitPct = settings.CompanyProfitPercentage + settings.SalaryProfitPercentage;
         var affectedRecipes = await _context.Recipes
             .Include(r => r.RecipeProducts)
             .ThenInclude(rp => rp.Product)
@@ -168,10 +167,12 @@ public class ProductRepository : IProductRepository
 
             recipe.Cost = newBaseCost;
             var costWithTaxes = newBaseCost * (1m + (recipe.FixedCostsPercentage + recipe.VariableCostsPercentage) / 100m);
-            var directDenom = 1m - (totalProfitPct + recipe.CardFeePercentage) / 100m;
-            var platformDenom = 1m - (totalProfitPct + recipe.CardFeePercentage + recipe.PlatformFeePercentage) / 100m;
-            recipe.SuggestedPrice = directDenom > 0 ? Math.Round(costWithTaxes / directDenom, 2) : 0m;
-            recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(costWithTaxes / platformDenom, 2) : 0m;
+            var safeYield = recipe.Yield > 0 ? recipe.Yield : 1m;
+            var unitBaseSale = (costWithTaxes * (1m + recipe.ProfitPercentage / 100m)) / safeYield;
+            var directDenom = 1m - recipe.CardFeePercentage / 100m;
+            var platformDenom = 1m - recipe.PlatformFeePercentage / 100m;
+            recipe.SuggestedPrice = directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m;
+            recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m;
         }
     }
 }

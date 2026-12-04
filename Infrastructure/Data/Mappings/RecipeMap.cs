@@ -63,6 +63,16 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .HasColumnName("variable_costs_percentage")
             .HasColumnType("DECIMAL(5,2)")
             .HasDefaultValue(0);
+
+        builder.Property(x => x.ProfitPercentage)
+            .HasColumnName("profit_percentage")
+            .HasColumnType("DECIMAL(6,2)")
+            .HasDefaultValue(100m);
+
+        builder.Property(x => x.Yield)
+            .HasColumnName("yield")
+            .HasColumnType("DECIMAL(10,2)")
+            .HasDefaultValue(1m);
         
         builder.Property(x => x.CardFeePercentage)
             .HasColumnName("card_fee_percentage")

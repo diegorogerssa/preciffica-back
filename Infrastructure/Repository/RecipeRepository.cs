@@ -26,7 +26,6 @@ public class RecipeRepository : IRecipeRepository
     public async Task<List<RecipeDto>> GetAllRecipes(CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;
-        var totalProfitPct = await GetTotalProfitPercentage(ownerId, cancellationToken);
 
         var recipes = await _context.Recipes
             .Where(r => r.OwnerId == ownerId)
@@ -34,13 +33,12 @@ public class RecipeRepository : IRecipeRepository
             .ThenInclude(rp => rp.Product)
             .ToListAsync(cancellationToken);
 
-        return recipes.Select(r => MapToDto(r, totalProfitPct)).ToList();
+        return recipes.Select(MapToDto).ToList();
     }
 
     public async Task<RecipeDto?> GetRecipeById(int id, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;
-        var totalProfitPct = await GetTotalProfitPercentage(ownerId, cancellationToken);
 
         var recipe = await _context.Recipes
             .Where(r => r.OwnerId == ownerId)
@@ -48,31 +46,36 @@ public class RecipeRepository : IRecipeRepository
             .ThenInclude(rp => rp.Product)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-        return recipe == null ? null : MapToDto(recipe, totalProfitPct);
+        return recipe == null ? null : MapToDto(recipe);
     }
 
     public async Task<int> CreateRecipe(Recipe recipe, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;
         recipe.OwnerId = ownerId;
+        recipe.Yield = recipe.Yield > 0 ? recipe.Yield : 1m;
+        if (recipe.ProfitPercentage < 0) recipe.ProfitPercentage = 0m;
 
         // Validar que todos os ingredientes informados pertencem ao usuário autenticado
         if (recipe.RecipeProducts.Count > 0)
         {
             var requestedIds = recipe.RecipeProducts.Select(rp => rp.ProductId).Distinct().ToList();
-            var ownedIds = await _context.Products
+            var ownedProducts = await _context.Products
                 .Where(p => p.OwnerId == ownerId && requestedIds.Contains(p.Id))
-                .Select(p => p.Id)
-                .ToListAsync(cancellationToken);
+                .ToDictionaryAsync(p => p.Id, cancellationToken);
 
-            var ownedSet = ownedIds.ToHashSet();
             recipe.RecipeProducts = recipe.RecipeProducts
-                .Where(rp => ownedSet.Contains(rp.ProductId))
+                .Where(rp => ownedProducts.ContainsKey(rp.ProductId))
                 .ToList();
+
+            recipe.FinalWeight = CalculateApproximateWeightGrams(recipe.RecipeProducts, ownedProducts);
+        }
+        else
+        {
+            recipe.FinalWeight = 0m;
         }
 
-        var totalProfitPct = await GetTotalProfitPercentage(ownerId, cancellationToken);
-        RecalculateSuggestedPrices(recipe, totalProfitPct);
+        RecalculateSuggestedPrices(recipe);
 
         _context.Recipes.Add(recipe);
         await _context.SaveChangesAsync(cancellationToken);
@@ -95,36 +98,36 @@ public class RecipeRepository : IRecipeRepository
 
         existing.Name = recipe.Name;
         existing.Cost = recipe.Cost;
-        existing.FinalWeight = recipe.FinalWeight;
         existing.Description = recipe.Description;
         existing.ImageUrl = recipe.ImageUrl;
         existing.ImagePublicId = recipe.ImagePublicId;
         existing.FixedCostsPercentage = recipe.FixedCostsPercentage;
         existing.VariableCostsPercentage = recipe.VariableCostsPercentage;
+        existing.ProfitPercentage = recipe.ProfitPercentage < 0 ? 0m : recipe.ProfitPercentage;
+        existing.Yield = recipe.Yield > 0 ? recipe.Yield : 1m;
         existing.CardFeePercentage = recipe.CardFeePercentage;
         existing.PlatformFeePercentage = recipe.PlatformFeePercentage;
         existing.FinalPrice = recipe.FinalPrice;
 
-        var totalProfitPct = await GetTotalProfitPercentage(ownerId, cancellationToken);
-        RecalculateSuggestedPrices(existing, totalProfitPct);
-
         var requestedIds = recipe.RecipeProducts.Select(rp => rp.ProductId).Distinct().ToList();
-        var ownedSet = requestedIds.Count > 0
-            ? (await _context.Products
+        var ownedProducts = requestedIds.Count > 0
+            ? await _context.Products
                 .Where(p => p.OwnerId == ownerId && requestedIds.Contains(p.Id))
-                .Select(p => p.Id)
-                .ToListAsync(cancellationToken)).ToHashSet()
-            : new HashSet<int>();
+                .ToDictionaryAsync(p => p.Id, cancellationToken)
+            : new Dictionary<int, Product>();
 
         _context.RecipeProducts.RemoveRange(existing.RecipeProducts);
         existing.RecipeProducts = recipe.RecipeProducts
-            .Where(rp => ownedSet.Contains(rp.ProductId))
+            .Where(rp => ownedProducts.ContainsKey(rp.ProductId))
             .Select(rp => new RecipeProduct
             {
                 RecipeId = existing.Id,
                 ProductId = rp.ProductId,
                 Quantity = rp.Quantity
             }).ToList();
+
+        existing.FinalWeight = CalculateApproximateWeightGrams(existing.RecipeProducts, ownedProducts);
+        RecalculateSuggestedPrices(existing);
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -156,26 +159,43 @@ public class RecipeRepository : IRecipeRepository
         return true;
     }
 
-    private async Task<decimal> GetTotalProfitPercentage(int ownerId, CancellationToken cancellationToken)
+    private static decimal CalculateApproximateWeightGrams(
+        IEnumerable<RecipeProduct> recipeProducts,
+        IReadOnlyDictionary<int, Product> productsById)
     {
-        var settings = await _context.GlobalSettings
-            .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
-        return settings != null
-            ? settings.CompanyProfitPercentage + settings.SalaryProfitPercentage
-            : 30m;
+        decimal totalGrams = 0m;
+        foreach (var rp in recipeProducts)
+        {
+            if (rp.Quantity <= 0) continue;
+            if (!productsById.TryGetValue(rp.ProductId, out var product)) continue;
+
+            var unit = (product.Unit ?? "g").Trim().ToLowerInvariant();
+            totalGrams += unit switch
+            {
+                "g" => rp.Quantity,
+                "kg" => rp.Quantity * 1000m,
+                "ml" => rp.Quantity,
+                "l" => rp.Quantity * 1000m,
+                _ => 0m // "un" e demais itens unitários não entram no somatório de peso
+            };
+        }
+
+        return Math.Round(totalGrams, 2);
     }
 
-    private static void RecalculateSuggestedPrices(Recipe recipe, decimal totalProfitPct)
+    private static void RecalculateSuggestedPrices(Recipe recipe)
     {
         var costWithTaxes = recipe.Cost * (1m + (recipe.FixedCostsPercentage + recipe.VariableCostsPercentage) / 100m);
-        var directDenominator = 1m - (totalProfitPct + recipe.CardFeePercentage) / 100m;
-        var platformDenominator = 1m - (totalProfitPct + recipe.CardFeePercentage + recipe.PlatformFeePercentage) / 100m;
+        var safeYield = recipe.Yield > 0 ? recipe.Yield : 1m;
+        var unitBaseSale = (costWithTaxes * (1m + recipe.ProfitPercentage / 100m)) / safeYield;
+        var directDenominator = 1m - recipe.CardFeePercentage / 100m;
+        var platformDenominator = 1m - recipe.PlatformFeePercentage / 100m;
 
-        recipe.SuggestedPrice = directDenominator > 0 ? Math.Round(costWithTaxes / directDenominator, 2) : 0m;
-        recipe.SuggestedPlatformPrice = platformDenominator > 0 ? Math.Round(costWithTaxes / platformDenominator, 2) : 0m;
+        recipe.SuggestedPrice = directDenominator > 0 ? Math.Round(unitBaseSale / directDenominator, 2) : 0m;
+        recipe.SuggestedPlatformPrice = platformDenominator > 0 ? Math.Round(unitBaseSale / platformDenominator, 2) : 0m;
     }
 
-    private static RecipeDto MapToDto(Recipe r, decimal totalProfitPct)
+    private static RecipeDto MapToDto(Recipe r)
     {
         var ingredients = r.RecipeProducts.Select(rp => new RecipeIngredientDto
         {
@@ -196,20 +216,23 @@ public class RecipeRepository : IRecipeRepository
             2);
         var hasOutdatedCost = ingredients.Count > 0 && Math.Abs(currentIngredientsCost - r.Cost) >= 0.01m;
 
+        var safeYield = r.Yield > 0 ? r.Yield : 1m;
         var costWithTaxes = r.Cost * (1m + (r.FixedCostsPercentage + r.VariableCostsPercentage) / 100m);
-        var directDenom = 1m - (totalProfitPct + r.CardFeePercentage) / 100m;
-        var platformDenom = 1m - (totalProfitPct + r.CardFeePercentage + r.PlatformFeePercentage) / 100m;
+        var unitBaseSale = (costWithTaxes * (1m + r.ProfitPercentage / 100m)) / safeYield;
+        var directDenom = 1m - r.CardFeePercentage / 100m;
+        var platformDenom = 1m - r.PlatformFeePercentage / 100m;
 
         var suggestedDirect = r.SuggestedPrice > 0
             ? r.SuggestedPrice
-            : (directDenom > 0 ? Math.Round(costWithTaxes / directDenom, 2) : 0m);
+            : (directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m);
 
         var suggestedPlatform = r.SuggestedPlatformPrice > 0
             ? r.SuggestedPlatformPrice
-            : (platformDenom > 0 ? Math.Round(costWithTaxes / platformDenom, 2) : 0m);
+            : (platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m);
 
         var activePrice = r.FinalPrice > 0 ? r.FinalPrice : suggestedDirect;
-        var margin = activePrice > 0 ? Math.Round(((activePrice - r.Cost) / activePrice) * 100m, 2) : 0m;
+        var unitCost = r.Cost / safeYield;
+        var margin = activePrice > 0 ? Math.Round(((activePrice - unitCost) / activePrice) * 100m, 2) : 0m;
 
         return new RecipeDto
         {
@@ -221,6 +244,8 @@ public class RecipeRepository : IRecipeRepository
             Margin = margin,
             FixedCostsPercentage = r.FixedCostsPercentage,
             VariableCostsPercentage = r.VariableCostsPercentage,
+            ProfitPercentage = r.ProfitPercentage,
+            Yield = safeYield,
             CardFeePercentage = r.CardFeePercentage,
             PlatformFeePercentage = r.PlatformFeePercentage,
             SuggestedPrice = suggestedDirect,

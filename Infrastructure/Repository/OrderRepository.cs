@@ -323,14 +323,17 @@ public class OrderRepository : IOrderRepository
         {
             var recipe = recipes[item.RecipeId];
 
+            var safeYield = recipe.Yield > 0 ? recipe.Yield : 1m;
+            var unitBaseCost = recipe.Cost / safeYield;
+
             var unitPrice = recipe.FinalPrice > 0
                 ? recipe.FinalPrice
                 : (order.SaleType == SaleType.Platform && recipe.SuggestedPlatformPrice > 0
                     ? recipe.SuggestedPlatformPrice
-                    : (recipe.SuggestedPrice > 0 ? recipe.SuggestedPrice : recipe.Cost));
+                    : (recipe.SuggestedPrice > 0 ? recipe.SuggestedPrice : unitBaseCost));
 
             item.UnitPrice = Math.Round(unitPrice, 2);
-            item.UnitCost = Math.Round(recipe.Cost, 2);
+            item.UnitCost = Math.Round(unitBaseCost, 2);
 
             var lineSubtotal = item.UnitPrice * item.Quantity;
             subtotal += lineSubtotal;
@@ -338,11 +341,12 @@ public class OrderRepository : IOrderRepository
 
             if (order.SaleType == SaleType.Platform)
             {
-                var platformPct = recipe.PlatformFeePercentage > 0 ? recipe.PlatformFeePercentage : 12m;
-                totalPlatformFee += lineSubtotal * (platformPct / 100m);
+                if (recipe.PlatformFeePercentage > 0)
+                {
+                    totalPlatformFee += lineSubtotal * (recipe.PlatformFeePercentage / 100m);
+                }
             }
-
-            if (recipe.CardFeePercentage > 0)
+            else if (recipe.CardFeePercentage > 0)
             {
                 totalCardFee += lineSubtotal * (recipe.CardFeePercentage / 100m);
             }
@@ -352,8 +356,8 @@ public class OrderRepository : IOrderRepository
 
         var settings = await _context.GlobalSettings
             .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
-        var companyPct = settings?.CompanyProfitPercentage ?? 15m;
-        var salaryPct = settings?.SalaryProfitPercentage ?? 15m;
+        var companyPct = settings?.CompanyProfitPercentage ?? 10m;
+        var salaryPct = settings?.SalaryProfitPercentage ?? 90m;
         var totalProfitPct = companyPct + salaryPct;
         var companyRatio = totalProfitPct > 0 ? companyPct / totalProfitPct : 0.5m;
 

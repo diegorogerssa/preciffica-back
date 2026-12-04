@@ -18,6 +18,8 @@ public class Recipe
     // Financial Configuration (Individual per Recipe)
     public decimal FixedCostsPercentage { get; set; }      // % Custos Fixos/Impostos
     public decimal VariableCostsPercentage { get; set; }   // % Custos Variáveis
+    public decimal ProfitPercentage { get; set; } = 100m;  // % Lucro Geral (markup sobre custo com impostos)
+    public decimal Yield { get; set; } = 1m;               // Rendimento (ex.: 1 bolo ou 50 brigadeiros)
     public decimal CardFeePercentage { get; set; }         // % Taxa de Cartão
     public decimal PlatformFeePercentage { get; set; }     // % Taxa de Plataforma
     
