@@ -25,6 +25,7 @@ public class OrderRepository : IOrderRepository
     {
         var query = _context.Orders
             .Include(o => o.User)
+                .ThenInclude(u => u.Address)
             .Include(o => o.Recipe)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Recipe)
@@ -54,6 +55,7 @@ public class OrderRepository : IOrderRepository
     {
         var order = await _context.Orders
             .Include(o => o.User)
+                .ThenInclude(u => u.Address)
             .Include(o => o.Recipe)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Recipe)
@@ -372,6 +374,10 @@ public class OrderRepository : IOrderRepository
             ? string.Join(", ", items.Select(i => $"{i.Quantity}x {i.RecipeName}"))
             : "Sem itens";
 
+        var fallbackLocation = o.User?.Address != null
+            ? string.Join(", ", new[] { o.User.Address.District, o.User.Address.City }.Where(s => !string.IsNullOrWhiteSpace(s)))
+            : null;
+
         return new OrderDto
         {
             Id = o.Id,
@@ -379,6 +385,8 @@ public class OrderRepository : IOrderRepository
             RecipeId = o.RecipeId,
             Date = o.DateOrder,
             ClientName = o.User?.Name ?? $"Cliente #{o.UserId}",
+            ClientPhone = !string.IsNullOrWhiteSpace(o.User?.Phone) ? o.User.Phone : o.User?.Address?.Phone,
+            ClientLocation = !string.IsNullOrWhiteSpace(o.User?.Location) ? o.User.Location : fallbackLocation,
             ItemsSummary = summary,
             SaleType = o.SaleType.ToString(),
             DeliveryFee = o.DeliveryFee,
