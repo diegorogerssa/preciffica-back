@@ -1,4 +1,6 @@
 using Application.Handlers.Recipes;
+using Domain.Results;
+using Domain.Services;
 using Infrastructure.Commands.Recipes;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,19 +14,22 @@ public class RecipesController : BaseApiController
     private readonly UpdateRecipeHandler _updateRecipe;
     private readonly DeleteRecipeHandler _deleteRecipe;
     private readonly CalculateRecipePricingHandler _calculatePricing;
+    private readonly IImageStorageService _imageStorage;
 
     public RecipesController(
         GetRecipesHandler getRecipes,
         CreateRecipeHandler createRecipe,
         UpdateRecipeHandler updateRecipe,
         DeleteRecipeHandler deleteRecipe,
-        CalculateRecipePricingHandler calculatePricing)
+        CalculateRecipePricingHandler calculatePricing,
+        IImageStorageService imageStorage)
     {
         _getRecipes = getRecipes;
         _createRecipe = createRecipe;
         _updateRecipe = updateRecipe;
         _deleteRecipe = deleteRecipe;
         _calculatePricing = calculatePricing;
+        _imageStorage = imageStorage;
     }
 
     [HttpGet(Name = "GetRecipes")]
@@ -61,5 +66,18 @@ public class RecipesController : BaseApiController
     {
         var result = await _calculatePricing.Handle(command, cancellationToken);
         return FromResult(result);
+    }
+
+    [HttpPost("upload-image")]
+    public async Task<IActionResult> UploadImage(IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return FromResult(ResultsData<string>.Error("Nenhum arquivo enviado."));
+        }
+
+        await using var stream = file.OpenReadStream();
+        var url = await _imageStorage.UploadImageAsync(stream, file.FileName, cancellationToken);
+        return FromResult(ResultsData<string>.Success(url));
     }
 }

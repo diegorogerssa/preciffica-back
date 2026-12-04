@@ -18,13 +18,27 @@ public class RecipeRepository : IRecipeRepository
     public async Task<List<RecipeDto>> GetAllRecipes(CancellationToken cancellationToken)
     {
         return await _context.Recipes
+            .Include(r => r.RecipeProducts)
+            .ThenInclude(rp => rp.Product)
             .Select(r => new RecipeDto
             {
                 Id = r.Id,
                 Name = r.Name,
                 Cost = r.Cost,
                 Margin = 0,
-                SuggestedPrice = 0
+                SuggestedPrice = r.SuggestedPrice,
+                FinalPrice = r.FinalPrice,
+                ImageUrl = r.ImageUrl,
+                Ingredients = r.RecipeProducts.Select(rp => new RecipeIngredientDto
+                {
+                    ProductId = rp.ProductId,
+                    ProductName = rp.Product != null ? rp.Product.Name : string.Empty,
+                    Quantity = rp.Quantity,
+                    Unit = rp.Product != null ? rp.Product.Unit.ToString() : "g",
+                    Cost = rp.Product != null && rp.Product.PackageQuantity > 0
+                        ? (rp.Product.Price / rp.Product.PackageQuantity) * rp.Quantity
+                        : 0
+                }).ToList()
             })
             .ToListAsync(cancellationToken);
     }
