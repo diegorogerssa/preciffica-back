@@ -101,6 +101,7 @@ public class RecipeRepository : IRecipeRepository
         existing.Description = recipe.Description;
         existing.ImageUrl = recipe.ImageUrl;
         existing.ImagePublicId = recipe.ImagePublicId;
+        existing.ShowInCatalog = recipe.ShowInCatalog;
         existing.FixedCostsPercentage = recipe.FixedCostsPercentage;
         existing.VariableCostsPercentage = recipe.VariableCostsPercentage;
         existing.ProfitPercentage = recipe.ProfitPercentage < 0 ? 0m : recipe.ProfitPercentage;
@@ -253,6 +254,7 @@ public class RecipeRepository : IRecipeRepository
             FinalPrice = r.FinalPrice,
             ImageUrl = r.ImageUrl,
             ImagePublicId = r.ImagePublicId,
+            ShowInCatalog = r.ShowInCatalog,
             CurrentIngredientsCost = currentIngredientsCost,
             HasOutdatedIngredientCost = hasOutdatedCost,
             Ingredients = ingredients

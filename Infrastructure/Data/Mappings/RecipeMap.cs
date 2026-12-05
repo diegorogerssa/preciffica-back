@@ -25,6 +25,11 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .HasMaxLength(512)
             .IsRequired(false);
 
+        builder.Property(x => x.ShowInCatalog)
+            .IsRequired()
+            .HasColumnName("show_in_catalog")
+            .HasDefaultValue(true);
+
         builder.HasIndex(x => x.OwnerId);
 
         builder.HasOne(x => x.Owner)

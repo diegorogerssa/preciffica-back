@@ -30,6 +30,9 @@ public class GetGlobalSettingsHandler
             {
                 OwnerId = ownerId,
                 DefaultProfitPercentage = 100m,
+                DefaultYield = 1m,
+                DefaultCardFeePercentage = 2m,
+                DefaultPlatformFeePercentage = 12m,
                 CompanyProfitPercentage = 10m,
                 SalaryProfitPercentage = 90m,
                 AutoRecalculateRecipeCost = false,
@@ -43,6 +46,9 @@ public class GetGlobalSettingsHandler
         {
             Id = settings.Id,
             DefaultProfitPercentage = settings.DefaultProfitPercentage,
+            DefaultYield = settings.DefaultYield > 0 ? settings.DefaultYield : 1m,
+            DefaultCardFeePercentage = settings.DefaultCardFeePercentage,
+            DefaultPlatformFeePercentage = settings.DefaultPlatformFeePercentage,
             CompanyProfitPercentage = settings.CompanyProfitPercentage,
             SalaryProfitPercentage = settings.SalaryProfitPercentage,
             AutoRecalculateRecipeCost = settings.AutoRecalculateRecipeCost,

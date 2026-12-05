@@ -5,6 +5,7 @@ using Domain.Services;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Application.Handlers.Auth;
 
@@ -32,6 +33,30 @@ public class LogoutRequest
     public string RefreshToken { get; set; } = string.Empty;
 }
 
+public class VerifyEmailRequest
+{
+    public string Token { get; set; } = string.Empty;
+}
+
+public class ForgotPasswordRequest
+{
+    public string Email { get; set; } = string.Empty;
+}
+
+public class ResetPasswordRequest
+{
+    public string Token { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public class UpdateStoreProfileRequest
+{
+    public bool CatalogEnabled { get; set; }
+    public string? StoreName { get; set; }
+    public string? StoreBio { get; set; }
+    public string? StoreWhatsApp { get; set; }
+}
+
 public class AuthUserDto
 {
     public int Id { get; set; }
@@ -39,6 +64,11 @@ public class AuthUserDto
     public string Email { get; set; } = string.Empty;
     public string? DisplayName { get; set; }
     public string? AvatarUrl { get; set; }
+    public bool EmailVerified { get; set; }
+    public bool CatalogEnabled { get; set; }
+    public string? StoreName { get; set; }
+    public string? StoreBio { get; set; }
+    public string? StoreWhatsApp { get; set; }
 }
 
 public class AuthResponseDto
@@ -53,14 +83,22 @@ public class AuthService
 {
     private readonly DataContext _context;
     private readonly ITokenService _tokenService;
+    private readonly IEmailService _emailService;
+    private readonly IConfiguration _configuration;
     private readonly PasswordHasher<Account> _passwordHasher = new();
 
     private static readonly Regex UsernameRegex = new("^[a-z0-9._-]{3,50}$", RegexOptions.Compiled);
 
-    public AuthService(DataContext context, ITokenService tokenService)
+    public AuthService(
+        DataContext context,
+        ITokenService tokenService,
+        IEmailService emailService,
+        IConfiguration configuration)
     {
         _context = context;
         _tokenService = tokenService;
+        _emailService = emailService;
+        _configuration = configuration;
     }
 
     public async Task<ResultsData<AuthResponseDto>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
@@ -104,6 +142,9 @@ public class AuthService
         {
             OwnerId = account.Id,
             DefaultProfitPercentage = 100m,
+            DefaultYield = 1m,
+            DefaultCardFeePercentage = 2m,
+            DefaultPlatformFeePercentage = 12m,
             CompanyProfitPercentage = 10m,
             SalaryProfitPercentage = 90m,
             AutoRecalculateRecipeCost = false,
@@ -111,6 +152,10 @@ public class AuthService
         });
 
         var authResponse = await IssueSessionTokensAsync(account, cancellationToken);
+
+        // Enviar e-mail de verificação (Opção A: usuário já entra no app com banner)
+        await CreateAndSendVerificationEmailAsync(account, cancellationToken);
+
         return ResultsData<AuthResponseDto>.Success(authResponse);
     }
 
@@ -209,6 +254,210 @@ public class AuthService
         return ResultsData<AuthUserDto>.Success(MapUser(account));
     }
 
+    public async Task<ResultsData<bool>> VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken)
+    {
+        var rawToken = (request.Token ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(rawToken))
+            return ResultsData<bool>.Error("Token de verificação inválido.");
+
+        var hash = _tokenService.HashToken(rawToken);
+        var tokenRecord = await _context.AccountTokens
+            .Include(t => t.Account)
+            .FirstOrDefaultAsync(t =>
+                t.TokenHash == hash &&
+                t.Type == AccountTokenTypes.EmailVerification,
+                cancellationToken);
+
+        if (tokenRecord == null || tokenRecord.UsedAt != null || tokenRecord.ExpiresAt <= DateTime.UtcNow)
+            return ResultsData<bool>.Error("Link de verificação inválido ou expirado. Solicite um novo link pelo aplicativo.");
+
+        var now = DateTime.UtcNow;
+        tokenRecord.UsedAt = now;
+        tokenRecord.Account.EmailVerified = true;
+        tokenRecord.Account.EmailVerifiedAt = now;
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return new ResultsData<bool>(true, true, "E-mail confirmado com sucesso!");
+    }
+
+    public async Task<ResultsData<bool>> ResendVerificationAsync(int accountId, CancellationToken cancellationToken)
+    {
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == accountId && a.IsActive, cancellationToken);
+
+        if (account == null)
+            return ResultsData<bool>.Error("Conta não encontrada.");
+
+        if (account.EmailVerified)
+            return new ResultsData<bool>(true, true, "Seu e-mail já está confirmado.");
+
+        var cutoff = DateTime.UtcNow.AddSeconds(-60);
+        var recentlySent = await _context.AccountTokens
+            .AnyAsync(t =>
+                t.AccountId == account.Id &&
+                t.Type == AccountTokenTypes.EmailVerification &&
+                t.CreatedAt >= cutoff,
+                cancellationToken);
+
+        if (recentlySent)
+            return ResultsData<bool>.Error("Aguarde 60 segundos antes de solicitar um novo e-mail de confirmação.");
+
+        await CreateAndSendVerificationEmailAsync(account, cancellationToken);
+        return new ResultsData<bool>(true, true, "Enviamos um novo link de confirmação para o seu e-mail.");
+    }
+
+    public async Task<ResultsData<bool>> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        const string genericMsg = "Se o e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.";
+        var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(email))
+            return new ResultsData<bool>(true, true, genericMsg);
+
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Email == email && a.IsActive, cancellationToken);
+
+        if (account == null)
+            return new ResultsData<bool>(true, true, genericMsg);
+
+        var cutoff = DateTime.UtcNow.AddSeconds(-60);
+        var recentlySent = await _context.AccountTokens
+            .AnyAsync(t =>
+                t.AccountId == account.Id &&
+                t.Type == AccountTokenTypes.PasswordReset &&
+                t.CreatedAt >= cutoff,
+                cancellationToken);
+
+        if (recentlySent)
+            return new ResultsData<bool>(true, true, genericMsg);
+
+        var rawToken = _tokenService.GenerateRefreshToken();
+        var hash = _tokenService.HashToken(rawToken);
+
+        var existingUnused = await _context.AccountTokens
+            .Where(t => t.AccountId == account.Id && t.Type == AccountTokenTypes.PasswordReset && t.UsedAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (var old in existingUnused)
+        {
+            old.UsedAt = DateTime.UtcNow;
+        }
+
+        _context.AccountTokens.Add(new AccountToken
+        {
+            AccountId = account.Id,
+            Type = AccountTokenTypes.PasswordReset,
+            TokenHash = hash,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(60)
+        });
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var resetUrl = $"{GetFrontendBaseUrl()}/reset-password?token={Uri.EscapeDataString(rawToken)}";
+        await _emailService.SendPasswordResetAsync(account.Email, account.DisplayName ?? account.Username, resetUrl, cancellationToken);
+
+        return new ResultsData<bool>(true, true, genericMsg);
+    }
+
+    public async Task<ResultsData<bool>> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var rawToken = (request.Token ?? string.Empty).Trim();
+        var newPassword = request.NewPassword ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(rawToken))
+            return ResultsData<bool>.Error("Token de recuperação inválido.");
+
+        if (newPassword.Length < 6)
+            return ResultsData<bool>.Error("A nova senha deve ter no mínimo 6 caracteres.");
+
+        var hash = _tokenService.HashToken(rawToken);
+        var tokenRecord = await _context.AccountTokens
+            .Include(t => t.Account)
+            .FirstOrDefaultAsync(t =>
+                t.TokenHash == hash &&
+                t.Type == AccountTokenTypes.PasswordReset,
+                cancellationToken);
+
+        if (tokenRecord == null || tokenRecord.UsedAt != null || tokenRecord.ExpiresAt <= DateTime.UtcNow)
+            return ResultsData<bool>.Error("Link de recuperação inválido ou expirado. Solicite um novo link.");
+
+        var now = DateTime.UtcNow;
+        tokenRecord.UsedAt = now;
+        tokenRecord.Account.PasswordHash = _passwordHasher.HashPassword(tokenRecord.Account, newPassword);
+
+        // Revogar todos os refresh tokens ativos da conta por segurança
+        var activeRefreshTokens = await _context.RefreshTokens
+            .Where(rt => rt.AccountId == tokenRecord.AccountId && rt.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (var rt in activeRefreshTokens)
+        {
+            rt.RevokedAt = now;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return new ResultsData<bool>(true, true, "Senha redefinida com sucesso! Faça login com sua nova senha.");
+    }
+
+    public async Task<ResultsData<AuthUserDto>> UpdateStoreProfileAsync(
+        int accountId,
+        UpdateStoreProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == accountId && a.IsActive, cancellationToken);
+
+        if (account == null)
+            return ResultsData<AuthUserDto>.Error("Conta não encontrada.");
+
+        if (request.CatalogEnabled && !account.EmailVerified)
+            return ResultsData<AuthUserDto>.Error("Confirme seu e-mail antes de publicar sua Vitrine Online.");
+
+        account.CatalogEnabled = request.CatalogEnabled;
+        account.StoreName = string.IsNullOrWhiteSpace(request.StoreName) ? null : request.StoreName.Trim();
+        account.StoreBio = string.IsNullOrWhiteSpace(request.StoreBio) ? null : request.StoreBio.Trim();
+        account.StoreWhatsApp = string.IsNullOrWhiteSpace(request.StoreWhatsApp)
+            ? null
+            : Regex.Replace(request.StoreWhatsApp, "[^0-9]", string.Empty);
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return new ResultsData<AuthUserDto>(MapUser(account), true, "Configurações da vitrine salvas com sucesso!");
+    }
+
+    private async Task CreateAndSendVerificationEmailAsync(Account account, CancellationToken cancellationToken)
+    {
+        var rawToken = _tokenService.GenerateRefreshToken();
+        var hash = _tokenService.HashToken(rawToken);
+
+        var existingUnused = await _context.AccountTokens
+            .Where(t => t.AccountId == account.Id && t.Type == AccountTokenTypes.EmailVerification && t.UsedAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (var old in existingUnused)
+        {
+            old.UsedAt = DateTime.UtcNow;
+        }
+
+        _context.AccountTokens.Add(new AccountToken
+        {
+            AccountId = account.Id,
+            Type = AccountTokenTypes.EmailVerification,
+            TokenHash = hash,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddHours(24)
+        });
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var verifyUrl = $"{GetFrontendBaseUrl()}/verify-email?token={Uri.EscapeDataString(rawToken)}";
+        await _emailService.SendEmailVerificationAsync(account.Email, account.DisplayName ?? account.Username, verifyUrl, cancellationToken);
+    }
+
+    private string GetFrontendBaseUrl()
+    {
+        var url = _configuration["FRONTEND_URL"];
+        if (string.IsNullOrWhiteSpace(url))
+            url = Environment.GetEnvironmentVariable("FRONTEND_URL");
+        if (string.IsNullOrWhiteSpace(url))
+            url = "http://localhost:5173";
+        return url.Trim().TrimEnd('/');
+    }
+
     private async Task<AuthResponseDto> IssueSessionTokensAsync(Account account, CancellationToken cancellationToken)
     {
         var access = _tokenService.GenerateAccessToken(account);
@@ -240,6 +489,11 @@ public class AuthService
         Username = account.Username,
         Email = account.Email,
         DisplayName = account.DisplayName,
-        AvatarUrl = account.AvatarUrl
+        AvatarUrl = account.AvatarUrl,
+        EmailVerified = account.EmailVerified,
+        CatalogEnabled = account.CatalogEnabled,
+        StoreName = account.StoreName,
+        StoreBio = account.StoreBio,
+        StoreWhatsApp = account.StoreWhatsApp
     };
 }

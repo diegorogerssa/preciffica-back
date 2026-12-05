@@ -12,6 +12,7 @@ public class Recipe
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
+    public bool ShowInCatalog { get; set; } = true;
 
     public Account Owner { get; set; } = null!;
     

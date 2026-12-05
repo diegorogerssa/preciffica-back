@@ -29,6 +29,7 @@ builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<Application.Services.IRecipePricingService, Application.Services.RecipePricingService>();
 builder.Services.AddScoped<IImageStorageService, CloudinaryService>();
+builder.Services.AddHttpClient<IEmailService, BrevoEmailService>();
 
 // Configure JWT Bearer Authentication
 var jwtSecret = builder.Configuration["JWT_SECRET"]
