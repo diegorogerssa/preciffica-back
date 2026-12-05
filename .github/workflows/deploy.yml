@@ -46,4 +46,4 @@ jobs:
       - name: Build and start containers on Azure VM
         run: |
           ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
-            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' JWT_SECRET='${{ secrets.JWT_SECRET }}' CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}' docker compose up -d --build"
+            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' JWT_SECRET='${{ secrets.JWT_SECRET }}' CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}' BREVO_API_KEY='${{ secrets.BREVO_API_KEY }}' EMAIL_FROM='${{ secrets.EMAIL_FROM }}' FRONTEND_URL='${{ secrets.FRONTEND_URL }}' docker compose up -d --build"

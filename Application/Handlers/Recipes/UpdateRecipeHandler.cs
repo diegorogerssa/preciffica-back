@@ -38,6 +38,7 @@ public class UpdateRecipeHandler
             FinalPrice = request.FinalPrice,
             ImageUrl = request.ImageUrl,
             ImagePublicId = request.ImagePublicId,
+            ShowInCatalog = request.ShowInCatalog,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 RecipeId = request.Id,

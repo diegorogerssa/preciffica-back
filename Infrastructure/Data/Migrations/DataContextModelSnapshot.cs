@@ -28,6 +28,12 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("VARCHAR")
                         .HasColumnName("avatar_url");
 
+                    b.Property<bool>("CatalogEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("catalog_enabled");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TIMESTAMP")
                         .HasColumnName("created_at");
@@ -43,6 +49,16 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("VARCHAR")
                         .HasColumnName("email");
 
+                    b.Property<bool>("EmailVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("email_verified");
+
+                    b.Property<DateTime?>("EmailVerifiedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("email_verified_at");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -53,6 +69,20 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("password_hash");
+
+                    b.Property<string>("StoreBio")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("store_bio");
+
+                    b.Property<string>("StoreName")
+                        .HasMaxLength(150)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_name");
+
+                    b.Property<string>("StoreWhatsApp")
+                        .HasMaxLength(30)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_whatsapp");
 
                     b.Property<string>("Username")
                         .IsRequired()
@@ -69,6 +99,50 @@ namespace Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Account", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.AccountToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("token_hash");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("used_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("AccountId", "Type");
+
+                    b.ToTable("AccountToken", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Address", b =>
@@ -180,11 +254,29 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("decimal(5,2)")
                         .HasColumnName("company_profit_percentage");
 
+                    b.Property<decimal>("DefaultCardFeePercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(2m)
+                        .HasColumnName("default_card_fee_percentage");
+
+                    b.Property<decimal>("DefaultPlatformFeePercentage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(12m)
+                        .HasColumnName("default_platform_fee_percentage");
+
                     b.Property<decimal>("DefaultProfitPercentage")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(6,2)")
                         .HasDefaultValue(100m)
                         .HasColumnName("default_profit_percentage");
+
+                    b.Property<decimal>("DefaultYield")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("default_yield");
 
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("TIMESTAMP")
@@ -542,6 +634,12 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(100m)
                         .HasColumnName("profit_percentage");
 
+                    b.Property<bool>("ShowInCatalog")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true)
+                        .HasColumnName("show_in_catalog");
+
                     b.Property<decimal>("SuggestedPlatformPrice")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("DECIMAL(18,2)")
@@ -703,6 +801,18 @@ namespace Infrastructure.Data.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("User", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.AccountToken", b =>
+                {
+                    b.HasOne("Domain.Entities.Account", "Account")
+                        .WithMany("AccountTokens")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_account_token_account");
+
+                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("Domain.Entities.Address", b =>
@@ -908,6 +1018,8 @@ namespace Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Domain.Entities.Account", b =>
                 {
+                    b.Navigation("AccountTokens");
+
                     b.Navigation("ExternalLogins");
 
                     b.Navigation("RefreshTokens");

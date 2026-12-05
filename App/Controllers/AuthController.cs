@@ -60,4 +60,44 @@ public class AuthController : BaseApiController
             return Unauthorized(result);
         return Ok(result);
     }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.VerifyEmailAsync(request, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPost("resend-verification")]
+    [Authorize]
+    public async Task<IActionResult> ResendVerification(CancellationToken cancellationToken)
+    {
+        var result = await _authService.ResendVerificationAsync(_currentUser.AccountId, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.ForgotPasswordAsync(request, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.ResetPasswordAsync(request, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPut("store-profile")]
+    [Authorize]
+    public async Task<IActionResult> UpdateStoreProfile([FromBody] UpdateStoreProfileRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.UpdateStoreProfileAsync(_currentUser.AccountId, request, cancellationToken);
+        return FromResult(result);
+    }
 }

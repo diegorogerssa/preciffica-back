@@ -33,6 +33,24 @@ public class GlobalSettingsMap : IEntityTypeConfiguration<GlobalSettings>
             .HasColumnType("decimal(6,2)")
             .HasDefaultValue(100m);
 
+        builder.Property(x => x.DefaultYield)
+            .IsRequired()
+            .HasColumnName("default_yield")
+            .HasColumnType("decimal(10,2)")
+            .HasDefaultValue(1m);
+
+        builder.Property(x => x.DefaultCardFeePercentage)
+            .IsRequired()
+            .HasColumnName("default_card_fee_percentage")
+            .HasColumnType("decimal(5,2)")
+            .HasDefaultValue(2m);
+
+        builder.Property(x => x.DefaultPlatformFeePercentage)
+            .IsRequired()
+            .HasColumnName("default_platform_fee_percentage")
+            .HasColumnType("decimal(5,2)")
+            .HasDefaultValue(12m);
+
         builder.Property(x => x.CompanyProfitPercentage)
             .IsRequired()
             .HasColumnName("company_profit_percentage")

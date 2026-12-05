@@ -14,6 +14,7 @@ public class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new AccountMap());
         modelBuilder.ApplyConfiguration(new ExternalLoginMap());
         modelBuilder.ApplyConfiguration(new RefreshTokenMap());
+        modelBuilder.ApplyConfiguration(new AccountTokenMap());
         modelBuilder.ApplyConfiguration(new UserMap());
         modelBuilder.ApplyConfiguration(new RecipeMap());
         modelBuilder.ApplyConfiguration(new ProductMap());
@@ -33,6 +34,7 @@ public class DataContext : DbContext
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<Product> Products => Set<Product>();
