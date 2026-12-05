@@ -38,6 +38,7 @@ public class CreateRecipeHandler
             FinalPrice = request.FinalPrice,
             ImageUrl = request.ImageUrl,
             ImagePublicId = request.ImagePublicId,
+            ShowInCatalog = request.ShowInCatalog,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 ProductId = i.ProductId,

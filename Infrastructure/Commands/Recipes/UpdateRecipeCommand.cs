@@ -19,5 +19,6 @@ public class UpdateRecipeCommand
     public decimal FinalPrice { get; set; }
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
+    public bool ShowInCatalog { get; set; } = true;
     public List<RecipeIngredientInput>? Ingredients { get; set; }
 }

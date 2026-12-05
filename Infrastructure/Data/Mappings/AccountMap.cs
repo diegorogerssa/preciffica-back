@@ -50,6 +50,38 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasColumnName("is_active")
             .HasDefaultValue(true);
 
+        builder.Property(x => x.EmailVerified)
+            .IsRequired()
+            .HasColumnName("email_verified")
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.EmailVerifiedAt)
+            .HasColumnName("email_verified_at")
+            .HasColumnType("TIMESTAMP")
+            .IsRequired(false);
+
+        builder.Property(x => x.CatalogEnabled)
+            .IsRequired()
+            .HasColumnName("catalog_enabled")
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.StoreName)
+            .HasColumnName("store_name")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(150)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreBio)
+            .HasColumnName("store_bio")
+            .HasColumnType("TEXT")
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreWhatsApp)
+            .HasColumnName("store_whatsapp")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(30)
+            .IsRequired(false);
+
         builder.Property(x => x.CreatedAt)
             .IsRequired()
             .HasColumnName("created_at")

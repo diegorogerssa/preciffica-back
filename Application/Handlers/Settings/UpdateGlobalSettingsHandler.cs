@@ -32,6 +32,21 @@ public class UpdateGlobalSettingsHandler
             return new ResultsData<bool>(false, false, "O Lucro Geral Padrão (%) não pode ser negativo.");
         }
 
+        if (request.DefaultYield.HasValue && request.DefaultYield.Value < 1)
+        {
+            return new ResultsData<bool>(false, false, "O Rendimento Padrão deve ser maior ou igual a 1.");
+        }
+
+        if (request.DefaultCardFeePercentage.HasValue && (request.DefaultCardFeePercentage.Value < 0 || request.DefaultCardFeePercentage.Value >= 100))
+        {
+            return new ResultsData<bool>(false, false, "A Taxa de Cartão Padrão (%) deve estar entre 0% e 99,99%.");
+        }
+
+        if (request.DefaultPlatformFeePercentage.HasValue && (request.DefaultPlatformFeePercentage.Value < 0 || request.DefaultPlatformFeePercentage.Value >= 100))
+        {
+            return new ResultsData<bool>(false, false, "A Taxa de Plataforma / iFood Padrão (%) deve estar entre 0% e 99,99%.");
+        }
+
         var settings = await _context.GlobalSettings
             .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
 
@@ -41,6 +56,9 @@ public class UpdateGlobalSettingsHandler
             {
                 OwnerId = ownerId,
                 DefaultProfitPercentage = request.DefaultProfitPercentage ?? 100m,
+                DefaultYield = request.DefaultYield ?? 1m,
+                DefaultCardFeePercentage = request.DefaultCardFeePercentage ?? 2m,
+                DefaultPlatformFeePercentage = request.DefaultPlatformFeePercentage ?? 12m,
                 CompanyProfitPercentage = request.CompanyProfitPercentage,
                 SalaryProfitPercentage = request.SalaryProfitPercentage,
                 AutoRecalculateRecipeCost = request.AutoRecalculateRecipeCost ?? false,
@@ -53,6 +71,18 @@ public class UpdateGlobalSettingsHandler
             if (request.DefaultProfitPercentage.HasValue)
             {
                 settings.DefaultProfitPercentage = request.DefaultProfitPercentage.Value;
+            }
+            if (request.DefaultYield.HasValue)
+            {
+                settings.DefaultYield = request.DefaultYield.Value;
+            }
+            if (request.DefaultCardFeePercentage.HasValue)
+            {
+                settings.DefaultCardFeePercentage = request.DefaultCardFeePercentage.Value;
+            }
+            if (request.DefaultPlatformFeePercentage.HasValue)
+            {
+                settings.DefaultPlatformFeePercentage = request.DefaultPlatformFeePercentage.Value;
             }
             settings.CompanyProfitPercentage = request.CompanyProfitPercentage;
             settings.SalaryProfitPercentage = request.SalaryProfitPercentage;
