@@ -42,12 +42,21 @@ public class PublicCatalogDto
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
     public string StoreTheme { get; set; } = StorefrontConfigHelper.DefaultTheme;
+    public StoreCustomColorsDto? StoreCustomColors { get; set; }
+    public string? StoreAllCategoryImageUrl { get; set; }
+    public string? StoreAnnouncementBar { get; set; }
+    public string StoreBannerMode { get; set; } = StorefrontConfigHelper.DefaultBannerMode;
+    public int? StoreBannerRecipeId { get; set; }
     public bool ShowBanner { get; set; } = true;
     public bool ShowFeaturedSection { get; set; } = true;
+    public bool ShowBestSellerBadge { get; set; } = true;
+    public bool ShowWeightAndYield { get; set; } = true;
+    public string? StoreWhatsAppGreeting { get; set; }
     public List<string> Categories { get; set; } = new();
     public List<PublicCatalogCategoryDto> CategoryDetails { get; set; } = new();
     public List<StoreCheckoutFieldDto> CheckoutFields { get; set; } = new();
     public List<int> FeaturedItemIds { get; set; } = new();
+    public List<int> BestSellerItemIds { get; set; } = new();
     public List<PublicCatalogItemDto> Items { get; set; } = new();
 }
 
@@ -184,6 +193,18 @@ public class CatalogController : BaseApiController
             }
         }
 
+        var bestSellerIds = salesRanking.Count > 0
+            ? salesRanking.Take(4).Select(x => x.RecipeId).ToList()
+            : featuredIds.Take(3).ToList();
+
+        var normalizedTheme = StorefrontConfigHelper.NormalizeTheme(account.StoreTheme);
+        var normalizedBannerMode = StorefrontConfigHelper.NormalizeBannerMode(account.StoreBannerMode);
+        var bannerRecipeId = normalizedBannerMode == "recipe"
+                             && account.StoreBannerRecipeId.HasValue
+                             && publishedIds.Contains(account.StoreBannerRecipeId.Value)
+            ? account.StoreBannerRecipeId.Value
+            : (int?)null;
+
         var dto = new PublicCatalogDto
         {
             Username = account.Username,
@@ -199,13 +220,24 @@ public class CatalogController : BaseApiController
             StoreBannerImageUrl = account.StoreBannerImageUrl,
             StorePromoTitle = account.StorePromoTitle,
             StorePromoSubtitle = account.StorePromoSubtitle,
-            StoreTheme = StorefrontConfigHelper.NormalizeTheme(account.StoreTheme),
+            StoreTheme = normalizedTheme,
+            StoreCustomColors = normalizedTheme == "custom"
+                ? (StorefrontConfigHelper.ParseCustomColors(account.StoreCustomColorsJson) ?? new StoreCustomColorsDto())
+                : StorefrontConfigHelper.ParseCustomColors(account.StoreCustomColorsJson),
+            StoreAllCategoryImageUrl = account.StoreAllCategoryImageUrl,
+            StoreAnnouncementBar = account.StoreAnnouncementBar,
+            StoreBannerMode = normalizedBannerMode,
+            StoreBannerRecipeId = bannerRecipeId,
             ShowBanner = account.ShowBanner,
             ShowFeaturedSection = account.ShowFeaturedSection,
+            ShowBestSellerBadge = account.ShowBestSellerBadge,
+            ShowWeightAndYield = account.ShowWeightAndYield,
+            StoreWhatsAppGreeting = account.StoreWhatsAppGreeting,
             Categories = categoryDetails.Select(c => c.Name).ToList(),
             CategoryDetails = categoryDetails,
             CheckoutFields = StorefrontConfigHelper.ParseCheckoutFields(account.StoreCheckoutFieldsJson),
             FeaturedItemIds = featuredIds,
+            BestSellerItemIds = bestSellerIds,
             Items = items
         };
 

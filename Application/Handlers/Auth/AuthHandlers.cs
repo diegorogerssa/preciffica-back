@@ -65,8 +65,17 @@ public class UpdateStoreProfileRequest
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
     public string? StoreTheme { get; set; }
+    public StoreCustomColorsDto? StoreCustomColors { get; set; }
+    public string? StoreAllCategoryImageUrl { get; set; }
+    public string? StoreAllCategoryImagePublicId { get; set; }
+    public string? StoreAnnouncementBar { get; set; }
+    public string? StoreBannerMode { get; set; }
+    public int? StoreBannerRecipeId { get; set; }
     public bool? ShowBanner { get; set; }
     public bool? ShowFeaturedSection { get; set; }
+    public bool? ShowBestSellerBadge { get; set; }
+    public bool? ShowWeightAndYield { get; set; }
+    public string? StoreWhatsAppGreeting { get; set; }
     public List<StoreCheckoutFieldDto>? StoreCheckoutFields { get; set; }
 }
 
@@ -91,8 +100,17 @@ public class AuthUserDto
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
     public string StoreTheme { get; set; } = StorefrontConfigHelper.DefaultTheme;
+    public StoreCustomColorsDto? StoreCustomColors { get; set; }
+    public string? StoreAllCategoryImageUrl { get; set; }
+    public string? StoreAllCategoryImagePublicId { get; set; }
+    public string? StoreAnnouncementBar { get; set; }
+    public string StoreBannerMode { get; set; } = StorefrontConfigHelper.DefaultBannerMode;
+    public int? StoreBannerRecipeId { get; set; }
     public bool ShowBanner { get; set; } = true;
     public bool ShowFeaturedSection { get; set; } = true;
+    public bool ShowBestSellerBadge { get; set; } = true;
+    public bool ShowWeightAndYield { get; set; } = true;
+    public string? StoreWhatsAppGreeting { get; set; }
     public List<StoreCheckoutFieldDto> StoreCheckoutFields { get; set; } = new();
 }
 
@@ -440,6 +458,7 @@ public class AuthService
 
         var oldLogoPublicId = account.StoreLogoPublicId;
         var oldBannerPublicId = account.StoreBannerImagePublicId;
+        var oldAllCategoryPublicId = account.StoreAllCategoryImagePublicId;
 
         account.CatalogEnabled = request.CatalogEnabled;
         account.StoreName = string.IsNullOrWhiteSpace(request.StoreName) ? null : request.StoreName.Trim();
@@ -460,6 +479,22 @@ public class AuthService
             ? null
             : request.StoreBannerImagePublicId.Trim();
 
+        account.StoreAllCategoryImageUrl = string.IsNullOrWhiteSpace(request.StoreAllCategoryImageUrl)
+            ? null
+            : request.StoreAllCategoryImageUrl.Trim();
+        account.StoreAllCategoryImagePublicId = string.IsNullOrWhiteSpace(request.StoreAllCategoryImageUrl) || string.IsNullOrWhiteSpace(request.StoreAllCategoryImagePublicId)
+            ? null
+            : request.StoreAllCategoryImagePublicId.Trim();
+
+        if (request.StoreCustomColors != null)
+        {
+            var colorValidation = StorefrontConfigHelper.ValidateAndSerializeCustomColors(request.StoreCustomColors);
+            if (!colorValidation.IsValid)
+                return ResultsData<AuthUserDto>.Error(colorValidation.Error!);
+
+            account.StoreCustomColorsJson = colorValidation.SerializedJson;
+        }
+
         if (request.StoreCheckoutFields != null)
         {
             var validation = StorefrontConfigHelper.ValidateAndSerializeCheckoutFields(request.StoreCheckoutFields);
@@ -471,12 +506,58 @@ public class AuthService
 
         account.StorePromoTitle = string.IsNullOrWhiteSpace(request.StorePromoTitle) ? null : request.StorePromoTitle.Trim();
         account.StorePromoSubtitle = string.IsNullOrWhiteSpace(request.StorePromoSubtitle) ? null : request.StorePromoSubtitle.Trim();
+
+        var trimmedAnnouncement = (request.StoreAnnouncementBar ?? string.Empty).Trim();
+        account.StoreAnnouncementBar = string.IsNullOrWhiteSpace(trimmedAnnouncement)
+            ? null
+            : (trimmedAnnouncement.Length > 180 ? trimmedAnnouncement[..180] : trimmedAnnouncement);
+
+        var trimmedGreeting = (request.StoreWhatsAppGreeting ?? string.Empty).Trim();
+        account.StoreWhatsAppGreeting = string.IsNullOrWhiteSpace(trimmedGreeting)
+            ? null
+            : (trimmedGreeting.Length > 240 ? trimmedGreeting[..240] : trimmedGreeting);
+
         if (!string.IsNullOrWhiteSpace(request.StoreTheme))
             account.StoreTheme = StorefrontConfigHelper.NormalizeTheme(request.StoreTheme);
+
+        if (account.StoreTheme == "custom" && string.IsNullOrWhiteSpace(account.StoreCustomColorsJson))
+        {
+            account.StoreCustomColorsJson = StorefrontConfigHelper.ValidateAndSerializeCustomColors(new StoreCustomColorsDto()).SerializedJson;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.StoreBannerMode))
+        {
+            var trimmedMode = request.StoreBannerMode.Trim();
+            if (!StorefrontConfigHelper.AllowedBannerModes.Contains(trimmedMode))
+                return ResultsData<AuthUserDto>.Error("Modo de banner inválido.");
+
+            account.StoreBannerMode = StorefrontConfigHelper.NormalizeBannerMode(trimmedMode);
+        }
+
+        if (request.StoreBannerRecipeId.HasValue)
+        {
+            var recipeExists = await _context.Recipes
+                .AsNoTracking()
+                .AnyAsync(r => r.Id == request.StoreBannerRecipeId.Value && r.OwnerId == account.Id, cancellationToken);
+
+            if (!recipeExists)
+                return ResultsData<AuthUserDto>.Error("Receita selecionada para o banner não encontrada.");
+
+            account.StoreBannerRecipeId = request.StoreBannerRecipeId.Value;
+        }
+        else if (account.StoreBannerMode != "recipe" || request.StoreBannerRecipeId == null)
+        {
+            account.StoreBannerRecipeId = null;
+        }
+
         if (request.ShowBanner.HasValue)
             account.ShowBanner = request.ShowBanner.Value;
         if (request.ShowFeaturedSection.HasValue)
             account.ShowFeaturedSection = request.ShowFeaturedSection.Value;
+        if (request.ShowBestSellerBadge.HasValue)
+            account.ShowBestSellerBadge = request.ShowBestSellerBadge.Value;
+        if (request.ShowWeightAndYield.HasValue)
+            account.ShowWeightAndYield = request.ShowWeightAndYield.Value;
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -490,6 +571,12 @@ public class AuthService
             && !string.Equals(oldBannerPublicId, account.StoreBannerImagePublicId, StringComparison.Ordinal))
         {
             await _imageStorage.DeleteImageAsync(oldBannerPublicId, cancellationToken);
+        }
+
+        if (!string.IsNullOrWhiteSpace(oldAllCategoryPublicId)
+            && !string.Equals(oldAllCategoryPublicId, account.StoreAllCategoryImagePublicId, StringComparison.Ordinal))
+        {
+            await _imageStorage.DeleteImageAsync(oldAllCategoryPublicId, cancellationToken);
         }
 
         return new ResultsData<AuthUserDto>(MapUser(account), true, "Configurações da vitrine salvas com sucesso!");
@@ -578,8 +665,17 @@ public class AuthService
         StorePromoTitle = account.StorePromoTitle,
         StorePromoSubtitle = account.StorePromoSubtitle,
         StoreTheme = StorefrontConfigHelper.NormalizeTheme(account.StoreTheme),
+        StoreCustomColors = StorefrontConfigHelper.ParseCustomColors(account.StoreCustomColorsJson),
+        StoreAllCategoryImageUrl = account.StoreAllCategoryImageUrl,
+        StoreAllCategoryImagePublicId = account.StoreAllCategoryImagePublicId,
+        StoreAnnouncementBar = account.StoreAnnouncementBar,
+        StoreBannerMode = StorefrontConfigHelper.NormalizeBannerMode(account.StoreBannerMode),
+        StoreBannerRecipeId = account.StoreBannerRecipeId,
         ShowBanner = account.ShowBanner,
         ShowFeaturedSection = account.ShowFeaturedSection,
+        ShowBestSellerBadge = account.ShowBestSellerBadge,
+        ShowWeightAndYield = account.ShowWeightAndYield,
+        StoreWhatsAppGreeting = account.StoreWhatsAppGreeting,
         StoreCheckoutFields = StorefrontConfigHelper.ParseCheckoutFields(account.StoreCheckoutFieldsJson)
     };
 }

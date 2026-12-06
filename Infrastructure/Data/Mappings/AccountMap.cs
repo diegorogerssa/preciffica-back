@@ -137,6 +137,40 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasMaxLength(40)
             .HasDefaultValue("sweet-gold");
 
+        builder.Property(x => x.StoreCustomColorsJson)
+            .HasColumnName("store_custom_colors_json")
+            .HasColumnType("TEXT")
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreAllCategoryImageUrl)
+            .HasColumnName("store_all_category_image_url")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreAllCategoryImagePublicId)
+            .HasColumnName("store_all_category_image_public_id")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreAnnouncementBar)
+            .HasColumnName("store_announcement_bar")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(180)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreBannerMode)
+            .IsRequired()
+            .HasColumnName("store_banner_mode")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(30)
+            .HasDefaultValue("custom");
+
+        builder.Property(x => x.StoreBannerRecipeId)
+            .HasColumnName("store_banner_recipe_id")
+            .IsRequired(false);
+
         builder.Property(x => x.ShowBanner)
             .IsRequired()
             .HasColumnName("show_banner")
@@ -146,6 +180,22 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .IsRequired()
             .HasColumnName("show_featured_section")
             .HasDefaultValue(true);
+
+        builder.Property(x => x.ShowBestSellerBadge)
+            .IsRequired()
+            .HasColumnName("show_best_seller_badge")
+            .HasDefaultValue(true);
+
+        builder.Property(x => x.ShowWeightAndYield)
+            .IsRequired()
+            .HasColumnName("show_weight_and_yield")
+            .HasDefaultValue(true);
+
+        builder.Property(x => x.StoreWhatsAppGreeting)
+            .HasColumnName("store_whatsapp_greeting")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(240)
+            .IsRequired(false);
 
         builder.Property(x => x.StoreCheckoutFieldsJson)
             .HasColumnName("store_checkout_fields_json")

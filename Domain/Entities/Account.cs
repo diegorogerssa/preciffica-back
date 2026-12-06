@@ -24,8 +24,17 @@ public class Account
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
     public string StoreTheme { get; set; } = "sweet-gold";
+    public string? StoreCustomColorsJson { get; set; }
+    public string? StoreAllCategoryImageUrl { get; set; }
+    public string? StoreAllCategoryImagePublicId { get; set; }
+    public string? StoreAnnouncementBar { get; set; }
+    public string StoreBannerMode { get; set; } = "custom";
+    public int? StoreBannerRecipeId { get; set; }
     public bool ShowBanner { get; set; } = true;
     public bool ShowFeaturedSection { get; set; } = true;
+    public bool ShowBestSellerBadge { get; set; } = true;
+    public bool ShowWeightAndYield { get; set; } = true;
+    public string? StoreWhatsAppGreeting { get; set; }
     public string? StoreCheckoutFieldsJson { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
