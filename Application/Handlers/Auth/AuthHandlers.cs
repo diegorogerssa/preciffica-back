@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Domain.Contracts.Store;
 using Domain.Entities;
 using Domain.Results;
 using Domain.Services;
@@ -63,6 +64,10 @@ public class UpdateStoreProfileRequest
     public string? StoreBannerImagePublicId { get; set; }
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
+    public string? StoreTheme { get; set; }
+    public bool? ShowBanner { get; set; }
+    public bool? ShowFeaturedSection { get; set; }
+    public List<StoreCheckoutFieldDto>? StoreCheckoutFields { get; set; }
 }
 
 public class AuthUserDto
@@ -85,6 +90,10 @@ public class AuthUserDto
     public string? StoreBannerImagePublicId { get; set; }
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
+    public string StoreTheme { get; set; } = StorefrontConfigHelper.DefaultTheme;
+    public bool ShowBanner { get; set; } = true;
+    public bool ShowFeaturedSection { get; set; } = true;
+    public List<StoreCheckoutFieldDto> StoreCheckoutFields { get; set; } = new();
 }
 
 public class AuthResponseDto
@@ -451,8 +460,23 @@ public class AuthService
             ? null
             : request.StoreBannerImagePublicId.Trim();
 
+        if (request.StoreCheckoutFields != null)
+        {
+            var validation = StorefrontConfigHelper.ValidateAndSerializeCheckoutFields(request.StoreCheckoutFields);
+            if (!validation.IsValid)
+                return ResultsData<AuthUserDto>.Error(validation.Error!);
+
+            account.StoreCheckoutFieldsJson = validation.SerializedJson;
+        }
+
         account.StorePromoTitle = string.IsNullOrWhiteSpace(request.StorePromoTitle) ? null : request.StorePromoTitle.Trim();
         account.StorePromoSubtitle = string.IsNullOrWhiteSpace(request.StorePromoSubtitle) ? null : request.StorePromoSubtitle.Trim();
+        if (!string.IsNullOrWhiteSpace(request.StoreTheme))
+            account.StoreTheme = StorefrontConfigHelper.NormalizeTheme(request.StoreTheme);
+        if (request.ShowBanner.HasValue)
+            account.ShowBanner = request.ShowBanner.Value;
+        if (request.ShowFeaturedSection.HasValue)
+            account.ShowFeaturedSection = request.ShowFeaturedSection.Value;
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -552,6 +576,10 @@ public class AuthService
         StoreBannerImageUrl = account.StoreBannerImageUrl,
         StoreBannerImagePublicId = account.StoreBannerImagePublicId,
         StorePromoTitle = account.StorePromoTitle,
-        StorePromoSubtitle = account.StorePromoSubtitle
+        StorePromoSubtitle = account.StorePromoSubtitle,
+        StoreTheme = StorefrontConfigHelper.NormalizeTheme(account.StoreTheme),
+        ShowBanner = account.ShowBanner,
+        ShowFeaturedSection = account.ShowFeaturedSection,
+        StoreCheckoutFields = StorefrontConfigHelper.ParseCheckoutFields(account.StoreCheckoutFieldsJson)
     };
 }

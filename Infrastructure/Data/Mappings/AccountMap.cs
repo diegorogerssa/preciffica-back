@@ -130,6 +130,28 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasMaxLength(255)
             .IsRequired(false);
 
+        builder.Property(x => x.StoreTheme)
+            .IsRequired()
+            .HasColumnName("store_theme")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(40)
+            .HasDefaultValue("sweet-gold");
+
+        builder.Property(x => x.ShowBanner)
+            .IsRequired()
+            .HasColumnName("show_banner")
+            .HasDefaultValue(true);
+
+        builder.Property(x => x.ShowFeaturedSection)
+            .IsRequired()
+            .HasColumnName("show_featured_section")
+            .HasDefaultValue(true);
+
+        builder.Property(x => x.StoreCheckoutFieldsJson)
+            .HasColumnName("store_checkout_fields_json")
+            .HasColumnType("TEXT")
+            .IsRequired(false);
+
         builder.Property(x => x.CreatedAt)
             .IsRequired()
             .HasColumnName("created_at")

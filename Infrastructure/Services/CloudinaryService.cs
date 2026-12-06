@@ -44,9 +44,12 @@ public class CloudinaryService : IImageStorageService
             throw new InvalidOperationException("Credenciais do Cloudinary não estão configuradas.");
         }
 
-        var safeFolder = string.Equals(folder, "store", StringComparison.OrdinalIgnoreCase)
-            ? "store"
-            : "recipes";
+        var safeFolder = folder?.ToLowerInvariant() switch
+        {
+            "store" => "store",
+            "categories" => "categories",
+            _ => "recipes"
+        };
 
         var uploadParams = new ImageUploadParams
         {
