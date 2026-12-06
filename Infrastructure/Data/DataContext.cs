@@ -17,6 +17,7 @@ public class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new AccountTokenMap());
         modelBuilder.ApplyConfiguration(new UserMap());
         modelBuilder.ApplyConfiguration(new RecipeMap());
+        modelBuilder.ApplyConfiguration(new RecipeImageMap());
         modelBuilder.ApplyConfiguration(new ProductMap());
         modelBuilder.ApplyConfiguration(new PriceMap());
         modelBuilder.ApplyConfiguration(new PlatformFeeMap());
@@ -37,6 +38,7 @@ public class DataContext : DbContext
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<RecipeImage> RecipeImages => Set<RecipeImage>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Price> Prices => Set<Price>();
     public DbSet<PlatformFee> PlatformFees => Set<PlatformFee>();

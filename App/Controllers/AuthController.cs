@@ -10,11 +10,16 @@ public class AuthController : BaseApiController
 {
     private readonly AuthService _authService;
     private readonly ICurrentUserService _currentUser;
+    private readonly IImageStorageService _imageStorage;
 
-    public AuthController(AuthService authService, ICurrentUserService currentUser)
+    public AuthController(
+        AuthService authService,
+        ICurrentUserService currentUser,
+        IImageStorageService imageStorage)
     {
         _authService = authService;
         _currentUser = currentUser;
+        _imageStorage = imageStorage;
     }
 
     [HttpPost("register")]
@@ -98,6 +103,19 @@ public class AuthController : BaseApiController
     public async Task<IActionResult> UpdateStoreProfile([FromBody] UpdateStoreProfileRequest request, CancellationToken cancellationToken)
     {
         var result = await _authService.UpdateStoreProfileAsync(_currentUser.AccountId, request, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPost("store-image")]
+    [Authorize]
+    public async Task<IActionResult> UploadStoreImage(IFormFile file, CancellationToken cancellationToken)
+    {
+        var result = await ImageUploadHelper.UploadValidatedAsync(
+            file,
+            _imageStorage,
+            _currentUser.AccountId,
+            "store",
+            cancellationToken);
         return FromResult(result);
     }
 }

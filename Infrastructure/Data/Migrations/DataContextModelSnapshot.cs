@@ -70,14 +70,54 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("VARCHAR")
                         .HasColumnName("password_hash");
 
+                    b.Property<string>("StoreBannerImagePublicId")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_banner_image_public_id");
+
+                    b.Property<string>("StoreBannerImageUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_banner_image_url");
+
+                    b.Property<string>("StoreBannerSubtitle")
+                        .HasMaxLength(255)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_banner_subtitle");
+
+                    b.Property<string>("StoreBannerTitle")
+                        .HasMaxLength(150)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_banner_title");
+
                     b.Property<string>("StoreBio")
                         .HasColumnType("TEXT")
                         .HasColumnName("store_bio");
+
+                    b.Property<string>("StoreLogoPublicId")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_logo_public_id");
+
+                    b.Property<string>("StoreLogoUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_logo_url");
 
                     b.Property<string>("StoreName")
                         .HasMaxLength(150)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("store_name");
+
+                    b.Property<string>("StorePromoSubtitle")
+                        .HasMaxLength(255)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_promo_subtitle");
+
+                    b.Property<string>("StorePromoTitle")
+                        .HasMaxLength(150)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_promo_title");
 
                     b.Property<string>("StoreWhatsApp")
                         .HasMaxLength(30)
@@ -578,6 +618,11 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("card_fee_percentage");
 
+                    b.Property<string>("Category")
+                        .HasMaxLength(60)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("category");
+
                     b.Property<decimal>("Cost")
                         .HasColumnType("DECIMAL(18,2)")
                         .HasColumnName("cost");
@@ -611,6 +656,12 @@ namespace Infrastructure.Data.Migrations
 
                     b.Property<string>("ImageUrl")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsFeatured")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_featured");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -669,6 +720,45 @@ namespace Infrastructure.Data.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Recipe", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.RecipeImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("PublicId")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("public_id");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("recipe_id");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipeId", "SortOrder");
+
+                    b.ToTable("RecipeImage", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.RecipeProduct", b =>
@@ -971,6 +1061,18 @@ namespace Infrastructure.Data.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("Domain.Entities.RecipeImage", b =>
+                {
+                    b.HasOne("Domain.Entities.Recipe", "Recipe")
+                        .WithMany("Images")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recipe_image_recipe");
+
+                    b.Navigation("Recipe");
+                });
+
             modelBuilder.Entity("Domain.Entities.RecipeProduct", b =>
                 {
                     b.HasOne("Domain.Entities.Product", "Product")
@@ -1043,6 +1145,8 @@ namespace Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Domain.Entities.Recipe", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("RecipeProducts");
                 });
 
