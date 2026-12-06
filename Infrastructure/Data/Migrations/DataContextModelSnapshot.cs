@@ -70,6 +70,18 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("VARCHAR")
                         .HasColumnName("password_hash");
 
+                    b.Property<bool>("ShowBanner")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true)
+                        .HasColumnName("show_banner");
+
+                    b.Property<bool>("ShowFeaturedSection")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true)
+                        .HasColumnName("show_featured_section");
+
                     b.Property<string>("StoreBannerImagePublicId")
                         .HasMaxLength(512)
                         .HasColumnType("VARCHAR")
@@ -93,6 +105,10 @@ namespace Infrastructure.Data.Migrations
                     b.Property<string>("StoreBio")
                         .HasColumnType("TEXT")
                         .HasColumnName("store_bio");
+
+                    b.Property<string>("StoreCheckoutFieldsJson")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("store_checkout_fields_json");
 
                     b.Property<string>("StoreLogoPublicId")
                         .HasMaxLength(512)
@@ -118,6 +134,14 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("store_promo_title");
+
+                    b.Property<string>("StoreTheme")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("VARCHAR")
+                        .HasDefaultValue("sweet-gold")
+                        .HasColumnName("store_theme");
 
                     b.Property<string>("StoreWhatsApp")
                         .HasMaxLength(30)
@@ -827,6 +851,49 @@ namespace Infrastructure.Data.Migrations
                     b.ToTable("RefreshToken", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.StoreCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ImagePublicId")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("image_public_id");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1024)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("image_url");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("name");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "SortOrder");
+
+                    b.ToTable("StoreCategory", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -1104,6 +1171,18 @@ namespace Infrastructure.Data.Migrations
                         .HasConstraintName("fk_refresh_token_account");
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("Domain.Entities.StoreCategory", b =>
+                {
+                    b.HasOne("Domain.Entities.Account", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_store_category_owner");
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("Domain.Entities.User", b =>

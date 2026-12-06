@@ -12,6 +12,7 @@ public class DataContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new AccountMap());
+        modelBuilder.ApplyConfiguration(new StoreCategoryMap());
         modelBuilder.ApplyConfiguration(new ExternalLoginMap());
         modelBuilder.ApplyConfiguration(new RefreshTokenMap());
         modelBuilder.ApplyConfiguration(new AccountTokenMap());
@@ -33,6 +34,7 @@ public class DataContext : DbContext
     }
 
     public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<StoreCategory> StoreCategories => Set<StoreCategory>();
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
