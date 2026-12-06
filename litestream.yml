@@ -1,0 +1,16 @@
+access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+
+snapshot:
+  interval: 24h
+  retention: 168h
+
+dbs:
+  - path: /data/preciffica.db
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: preciffica.db
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: ${LITESTREAM_REGION}
+      sync-interval: 10s
