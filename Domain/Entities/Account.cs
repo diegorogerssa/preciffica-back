@@ -27,6 +27,7 @@ public class Account
     public string? StoreCustomColorsJson { get; set; }
     public string? StoreAllCategoryImageUrl { get; set; }
     public string? StoreAllCategoryImagePublicId { get; set; }
+    public string? StoreAllCategoryIconKey { get; set; }
     public string? StoreAnnouncementBar { get; set; }
     public string StoreBannerMode { get; set; } = "custom";
     public int? StoreBannerRecipeId { get; set; }

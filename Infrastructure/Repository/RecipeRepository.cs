@@ -1,5 +1,6 @@
 using Domain.Contracts.Recipes;
 using Domain.Entities;
+using Domain.Entities.Enums;
 using Domain.Repository;
 using Domain.Services;
 using Infrastructure.Data;
@@ -34,7 +35,14 @@ public class RecipeRepository : IRecipeRepository
             .ThenInclude(rp => rp.Product)
             .ToListAsync(cancellationToken);
 
-        return recipes.Select(MapToDto).ToList();
+        var salesByRecipe = await _context.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.Order.OwnerId == ownerId && oi.Order.Status != StatusOrderEnum.Cancelled)
+            .GroupBy(oi => oi.RecipeId)
+            .Select(g => new { RecipeId = g.Key, TotalSold = g.Sum(x => x.Quantity) })
+            .ToDictionaryAsync(x => x.RecipeId, x => x.TotalSold, cancellationToken);
+
+        return recipes.Select(r => MapToDto(r, salesByRecipe.GetValueOrDefault(r.Id, 0))).ToList();
     }
 
     public async Task<RecipeDto?> GetRecipeById(int id, CancellationToken cancellationToken)
@@ -48,7 +56,16 @@ public class RecipeRepository : IRecipeRepository
             .ThenInclude(rp => rp.Product)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-        return recipe == null ? null : MapToDto(recipe);
+        if (recipe == null) return null;
+
+        var totalSold = await _context.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.RecipeId == id
+                         && oi.Order.OwnerId == ownerId
+                         && oi.Order.Status != StatusOrderEnum.Cancelled)
+            .SumAsync(oi => (int?)oi.Quantity, cancellationToken) ?? 0;
+
+        return MapToDto(recipe, totalSold);
     }
 
     public async Task<int> CreateRecipe(Recipe recipe, CancellationToken cancellationToken)
@@ -240,7 +257,7 @@ public class RecipeRepository : IRecipeRepository
         recipe.SuggestedPlatformPrice = platformDenominator > 0 ? Math.Round(unitBaseSale / platformDenominator, 2) : 0m;
     }
 
-    private static RecipeDto MapToDto(Recipe r)
+    private static RecipeDto MapToDto(Recipe r, int totalSold)
     {
         var ingredients = r.RecipeProducts.Select(rp => new RecipeIngredientDto
         {
@@ -327,6 +344,7 @@ public class RecipeRepository : IRecipeRepository
             ShowInCatalog = r.ShowInCatalog,
             CurrentIngredientsCost = currentIngredientsCost,
             HasOutdatedIngredientCost = hasOutdatedCost,
+            TotalSold = totalSold,
             Ingredients = ingredients,
             Images = images
         };

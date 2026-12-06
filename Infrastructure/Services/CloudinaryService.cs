@@ -51,12 +51,22 @@ public class CloudinaryService : IImageStorageService
             _ => "recipes"
         };
 
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
         var uploadParams = new ImageUploadParams
         {
             File = new FileDescription(fileName, fileStream),
             Folder = $"preciffica/users/{ownerId}/{safeFolder}",
-            Transformation = new Transformation().Width(1000).Crop("limit").Quality("auto").FetchFormat("auto")
+            Transformation = new Transformation().Width(1000).Crop("limit").Quality("auto")
         };
+
+        if (ext == ".png")
+        {
+            uploadParams.Format = "png";
+        }
+        else if (ext == ".webp")
+        {
+            uploadParams.Format = "webp";
+        }
 
         var result = await _cloudinary.UploadAsync(uploadParams, cancellationToken);
         if (result.Error != null)

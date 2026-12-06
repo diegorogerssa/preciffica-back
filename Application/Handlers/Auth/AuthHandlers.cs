@@ -68,6 +68,7 @@ public class UpdateStoreProfileRequest
     public StoreCustomColorsDto? StoreCustomColors { get; set; }
     public string? StoreAllCategoryImageUrl { get; set; }
     public string? StoreAllCategoryImagePublicId { get; set; }
+    public string? StoreAllCategoryIconKey { get; set; }
     public string? StoreAnnouncementBar { get; set; }
     public string? StoreBannerMode { get; set; }
     public int? StoreBannerRecipeId { get; set; }
@@ -103,6 +104,7 @@ public class AuthUserDto
     public StoreCustomColorsDto? StoreCustomColors { get; set; }
     public string? StoreAllCategoryImageUrl { get; set; }
     public string? StoreAllCategoryImagePublicId { get; set; }
+    public string? StoreAllCategoryIconKey { get; set; }
     public string? StoreAnnouncementBar { get; set; }
     public string StoreBannerMode { get; set; } = StorefrontConfigHelper.DefaultBannerMode;
     public int? StoreBannerRecipeId { get; set; }
@@ -486,6 +488,11 @@ public class AuthService
             ? null
             : request.StoreAllCategoryImagePublicId.Trim();
 
+        var trimmedAllIcon = (request.StoreAllCategoryIconKey ?? string.Empty).Trim().ToLowerInvariant();
+        account.StoreAllCategoryIconKey = string.IsNullOrWhiteSpace(trimmedAllIcon)
+            ? null
+            : (trimmedAllIcon.Length > 60 ? trimmedAllIcon[..60] : trimmedAllIcon);
+
         if (request.StoreCustomColors != null)
         {
             var colorValidation = StorefrontConfigHelper.ValidateAndSerializeCustomColors(request.StoreCustomColors);
@@ -668,6 +675,7 @@ public class AuthService
         StoreCustomColors = StorefrontConfigHelper.ParseCustomColors(account.StoreCustomColorsJson),
         StoreAllCategoryImageUrl = account.StoreAllCategoryImageUrl,
         StoreAllCategoryImagePublicId = account.StoreAllCategoryImagePublicId,
+        StoreAllCategoryIconKey = account.StoreAllCategoryIconKey,
         StoreAnnouncementBar = account.StoreAnnouncementBar,
         StoreBannerMode = StorefrontConfigHelper.NormalizeBannerMode(account.StoreBannerMode),
         StoreBannerRecipeId = account.StoreBannerRecipeId,

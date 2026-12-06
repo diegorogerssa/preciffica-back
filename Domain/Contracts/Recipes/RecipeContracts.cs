@@ -43,6 +43,7 @@ public class RecipeDto
     public bool ShowInCatalog { get; set; } = true;
     public decimal CurrentIngredientsCost { get; set; }
     public bool HasOutdatedIngredientCost { get; set; }
+    public int TotalSold { get; set; }
     public List<RecipeIngredientDto> Ingredients { get; set; } = new();
     public List<RecipeImageDto> Images { get; set; } = new();
 }

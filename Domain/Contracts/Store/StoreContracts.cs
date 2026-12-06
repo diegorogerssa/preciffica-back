@@ -16,6 +16,7 @@ public class StoreCategoryDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? IconKey { get; set; }
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
     public int SortOrder { get; set; }
@@ -24,6 +25,7 @@ public class StoreCategoryDto
 public class UpsertStoreCategoryRequest
 {
     public string Name { get; set; } = string.Empty;
+    public string? IconKey { get; set; }
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
     public int SortOrder { get; set; }
