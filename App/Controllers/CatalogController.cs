@@ -1,3 +1,4 @@
+using Domain.Contracts.Store;
 using Domain.Entities.Enums;
 using Domain.Results;
 using Infrastructure.Data;
@@ -6,6 +7,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace App.Controllers;
+
+public class PublicCatalogCategoryDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string? ImageUrl { get; set; }
+}
 
 public class PublicCatalogItemDto
 {
@@ -34,7 +41,12 @@ public class PublicCatalogDto
     public string? StoreBannerImageUrl { get; set; }
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
+    public string StoreTheme { get; set; } = StorefrontConfigHelper.DefaultTheme;
+    public bool ShowBanner { get; set; } = true;
+    public bool ShowFeaturedSection { get; set; } = true;
     public List<string> Categories { get; set; } = new();
+    public List<PublicCatalogCategoryDto> CategoryDetails { get; set; } = new();
+    public List<StoreCheckoutFieldDto> CheckoutFields { get; set; } = new();
     public List<int> FeaturedItemIds { get; set; } = new();
     public List<PublicCatalogItemDto> Items { get; set; } = new();
 }
@@ -102,7 +114,6 @@ public class CatalogController : BaseApiController
 
         var publishedIds = items.Select(i => i.Id).ToHashSet();
 
-        // Ranking automático "Mais Pedidos do Momento": soma quantidades em pedidos não cancelados
         var salesRanking = await _context.OrderItems
             .AsNoTracking()
             .Where(oi => oi.Order.OwnerId == account.Id
@@ -131,12 +142,47 @@ public class CatalogController : BaseApiController
             if (!featuredIds.Contains(item.Id)) featuredIds.Add(item.Id);
         }
 
-        var categories = items
+        // Build ordered category details combining saved StoreCategories (with images) and free-text recipe categories
+        var storeCategories = await _context.StoreCategories
+            .AsNoTracking()
+            .Where(c => c.OwnerId == account.Id)
+            .OrderBy(c => c.SortOrder)
+            .ThenBy(c => c.Name)
+            .ToListAsync(cancellationToken);
+
+        var recipeCategoryNames = items
             .Where(i => !string.IsNullOrWhiteSpace(i.Category))
             .Select(i => i.Category!)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(c => c, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        var recipeCategorySet = new HashSet<string>(recipeCategoryNames, StringComparer.OrdinalIgnoreCase);
+        var categoryDetails = new List<PublicCatalogCategoryDto>();
+        var addedCategoryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var sc in storeCategories)
+        {
+            if (recipeCategorySet.Contains(sc.Name) && addedCategoryNames.Add(sc.Name))
+            {
+                categoryDetails.Add(new PublicCatalogCategoryDto
+                {
+                    Name = sc.Name,
+                    ImageUrl = sc.ImageUrl
+                });
+            }
+        }
+
+        foreach (var rc in recipeCategoryNames.OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
+        {
+            if (addedCategoryNames.Add(rc))
+            {
+                categoryDetails.Add(new PublicCatalogCategoryDto
+                {
+                    Name = rc,
+                    ImageUrl = null
+                });
+            }
+        }
 
         var dto = new PublicCatalogDto
         {
@@ -153,7 +199,12 @@ public class CatalogController : BaseApiController
             StoreBannerImageUrl = account.StoreBannerImageUrl,
             StorePromoTitle = account.StorePromoTitle,
             StorePromoSubtitle = account.StorePromoSubtitle,
-            Categories = categories,
+            StoreTheme = StorefrontConfigHelper.NormalizeTheme(account.StoreTheme),
+            ShowBanner = account.ShowBanner,
+            ShowFeaturedSection = account.ShowFeaturedSection,
+            Categories = categoryDetails.Select(c => c.Name).ToList(),
+            CategoryDetails = categoryDetails,
+            CheckoutFields = StorefrontConfigHelper.ParseCheckoutFields(account.StoreCheckoutFieldsJson),
             FeaturedItemIds = featuredIds,
             Items = items
         };

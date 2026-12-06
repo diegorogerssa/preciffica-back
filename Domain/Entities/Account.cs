@@ -23,6 +23,10 @@ public class Account
     public string? StoreBannerImagePublicId { get; set; }
     public string? StorePromoTitle { get; set; }
     public string? StorePromoSubtitle { get; set; }
+    public string StoreTheme { get; set; } = "sweet-gold";
+    public bool ShowBanner { get; set; } = true;
+    public bool ShowFeaturedSection { get; set; } = true;
+    public string? StoreCheckoutFieldsJson { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
