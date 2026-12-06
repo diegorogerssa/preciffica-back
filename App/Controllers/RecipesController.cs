@@ -1,4 +1,5 @@
 using Application.Handlers.Recipes;
+using Domain.Contracts.Recipes;
 using Domain.Results;
 using Domain.Services;
 using Infrastructure.Commands.Recipes;
@@ -15,6 +16,7 @@ public class RecipesController : BaseApiController
     private readonly GetRecipeByIdHandler _getRecipeById;
     private readonly CreateRecipeHandler _createRecipe;
     private readonly UpdateRecipeHandler _updateRecipe;
+    private readonly UpdateRecipeCatalogVisibilityHandler _updateCatalogVisibility;
     private readonly DeleteRecipeHandler _deleteRecipe;
     private readonly CalculateRecipePricingHandler _calculatePricing;
     private readonly IImageStorageService _imageStorage;
@@ -25,6 +27,7 @@ public class RecipesController : BaseApiController
         GetRecipeByIdHandler getRecipeById,
         CreateRecipeHandler createRecipe,
         UpdateRecipeHandler updateRecipe,
+        UpdateRecipeCatalogVisibilityHandler updateCatalogVisibility,
         DeleteRecipeHandler deleteRecipe,
         CalculateRecipePricingHandler calculatePricing,
         IImageStorageService imageStorage,
@@ -34,6 +37,7 @@ public class RecipesController : BaseApiController
         _getRecipeById = getRecipeById;
         _createRecipe = createRecipe;
         _updateRecipe = updateRecipe;
+        _updateCatalogVisibility = updateCatalogVisibility;
         _deleteRecipe = deleteRecipe;
         _calculatePricing = calculatePricing;
         _imageStorage = imageStorage;
@@ -67,6 +71,18 @@ public class RecipesController : BaseApiController
         command.Id = id;
         var result = await _updateRecipe.Handle(command, cancellationToken);
         return FromResult(result);
+    }
+
+    [HttpPatch("{id}/catalog-visibility")]
+    public async Task<IActionResult> UpdateCatalogVisibility(
+        int id,
+        [FromBody] UpdateRecipeCatalogVisibilityRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _updateCatalogVisibility.Handle(id, request.ShowInCatalog, cancellationToken);
+        if (!result.IsSuccess)
+            return NotFound(result);
+        return Ok(result);
     }
 
     [HttpDelete("{id}")]

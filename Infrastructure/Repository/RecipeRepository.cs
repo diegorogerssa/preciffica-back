@@ -195,6 +195,18 @@ public class RecipeRepository : IRecipeRepository
         return true;
     }
 
+    public async Task<bool> UpdateCatalogVisibility(int id, bool showInCatalog, CancellationToken cancellationToken)
+    {
+        var ownerId = _currentUser.AccountId;
+        var recipe = await _context.Recipes
+            .FirstOrDefaultAsync(r => r.Id == id && r.OwnerId == ownerId, cancellationToken);
+        if (recipe == null) return false;
+
+        recipe.ShowInCatalog = showInCatalog;
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> DeleteRecipe(int id, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;

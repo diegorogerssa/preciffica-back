@@ -197,6 +197,11 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasColumnName("show_weight_and_yield")
             .HasDefaultValue(true);
 
+        builder.Property(x => x.ShowProductQuestionButton)
+            .IsRequired()
+            .HasColumnName("show_product_question_button")
+            .HasDefaultValue(false);
+
         builder.Property(x => x.StoreWhatsAppGreeting)
             .HasColumnName("store_whatsapp_greeting")
             .HasColumnType("VARCHAR")

@@ -76,6 +76,7 @@ public class UpdateStoreProfileRequest
     public bool? ShowFeaturedSection { get; set; }
     public bool? ShowBestSellerBadge { get; set; }
     public bool? ShowWeightAndYield { get; set; }
+    public bool? ShowProductQuestionButton { get; set; }
     public string? StoreWhatsAppGreeting { get; set; }
     public List<StoreCheckoutFieldDto>? StoreCheckoutFields { get; set; }
 }
@@ -112,6 +113,7 @@ public class AuthUserDto
     public bool ShowFeaturedSection { get; set; } = true;
     public bool ShowBestSellerBadge { get; set; } = true;
     public bool ShowWeightAndYield { get; set; } = true;
+    public bool ShowProductQuestionButton { get; set; } = false;
     public string? StoreWhatsAppGreeting { get; set; }
     public List<StoreCheckoutFieldDto> StoreCheckoutFields { get; set; } = new();
 }
@@ -565,6 +567,8 @@ public class AuthService
             account.ShowBestSellerBadge = request.ShowBestSellerBadge.Value;
         if (request.ShowWeightAndYield.HasValue)
             account.ShowWeightAndYield = request.ShowWeightAndYield.Value;
+        if (request.ShowProductQuestionButton.HasValue)
+            account.ShowProductQuestionButton = request.ShowProductQuestionButton.Value;
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -683,6 +687,7 @@ public class AuthService
         ShowFeaturedSection = account.ShowFeaturedSection,
         ShowBestSellerBadge = account.ShowBestSellerBadge,
         ShowWeightAndYield = account.ShowWeightAndYield,
+        ShowProductQuestionButton = account.ShowProductQuestionButton,
         StoreWhatsAppGreeting = account.StoreWhatsAppGreeting,
         StoreCheckoutFields = StorefrontConfigHelper.ParseCheckoutFields(account.StoreCheckoutFieldsJson)
     };

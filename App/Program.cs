@@ -100,6 +100,7 @@ builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipesHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipeByIdHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.CreateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeCatalogVisibilityHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.DeleteRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.CalculateRecipePricingHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.GetClientsHandler>();

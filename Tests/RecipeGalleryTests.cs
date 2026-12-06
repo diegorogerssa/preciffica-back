@@ -1,9 +1,13 @@
+using App.Controllers;
 using Application.Handlers.Recipes;
+using Domain.Contracts.Recipes;
 using Domain.Entities;
+using Domain.Results;
 using Domain.Services;
 using Infrastructure.Commands.Recipes;
 using Infrastructure.Data;
 using Infrastructure.Repository;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -159,5 +163,86 @@ public sealed class RecipeGalleryTests
 
         Assert.False(result.IsSuccess);
         Assert.Contains("5 fotos", result.Message);
+    }
+
+    [Fact]
+    public async Task UpdateCatalogVisibility_TogglesForOwner_AndReturnsNotFoundForOtherAccount()
+    {
+        var (context, connection, accountId) = await CreateMigratedDatabaseAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var otherAccount = new Account
+        {
+            Username = "outra-confeitaria",
+            Email = "outra@example.com",
+            IsActive = true,
+            EmailVerified = true
+        };
+        context.Accounts.Add(otherAccount);
+        await context.SaveChangesAsync();
+
+        var storage = new RecordingImageStorageService();
+        var ownerRepo = new RecipeRepository(context, new StubCurrentUserService(accountId), storage);
+        var createHandler = new CreateRecipeHandler(ownerRepo);
+        var createResult = await createHandler.Handle(new CreateRecipeCommand
+        {
+            Name = "Brigadeiro Gourmet",
+            Cost = 20m,
+            FinalPrice = 60m,
+            ShowInCatalog = true,
+            Images = new List<RecipeImageInput>
+            {
+                new() { Url = "https://cdn.example.com/brig.jpg", PublicId = "pub-brig", SortOrder = 0 }
+            }
+        }, CancellationToken.None);
+        Assert.True(createResult.IsSuccess);
+        var recipeId = createResult.Data;
+
+        var ownerController = new RecipesController(
+            null!, null!, null!, null!,
+            new UpdateRecipeCatalogVisibilityHandler(ownerRepo),
+            null!, null!, storage, new StubCurrentUserService(accountId));
+
+        var hideAction = await ownerController.UpdateCatalogVisibility(
+            recipeId,
+            new UpdateRecipeCatalogVisibilityRequest { ShowInCatalog = false },
+            CancellationToken.None);
+        var hideOk = Assert.IsType<OkObjectResult>(hideAction);
+        var hideEnvelope = Assert.IsType<ResultsData<bool>>(hideOk.Value);
+        Assert.True(hideEnvelope.IsSuccess);
+
+        var hiddenRecipe = await context.Recipes.AsNoTracking().Include(r => r.Images).FirstAsync(r => r.Id == recipeId);
+        Assert.False(hiddenRecipe.ShowInCatalog);
+        Assert.Equal(20m, hiddenRecipe.Cost);
+        Assert.Single(hiddenRecipe.Images);
+
+        var showAction = await ownerController.UpdateCatalogVisibility(
+            recipeId,
+            new UpdateRecipeCatalogVisibilityRequest { ShowInCatalog = true },
+            CancellationToken.None);
+        var showOk = Assert.IsType<OkObjectResult>(showAction);
+        Assert.IsType<ResultsData<bool>>(showOk.Value);
+
+        var visibleRecipe = await context.Recipes.AsNoTracking().FirstAsync(r => r.Id == recipeId);
+        Assert.True(visibleRecipe.ShowInCatalog);
+
+        // Another account must receive 404 NotFound and cannot alter owner's recipe
+        var otherRepo = new RecipeRepository(context, new StubCurrentUserService(otherAccount.Id), storage);
+        var otherController = new RecipesController(
+            null!, null!, null!, null!,
+            new UpdateRecipeCatalogVisibilityHandler(otherRepo),
+            null!, null!, storage, new StubCurrentUserService(otherAccount.Id));
+
+        var forbiddenAction = await otherController.UpdateCatalogVisibility(
+            recipeId,
+            new UpdateRecipeCatalogVisibilityRequest { ShowInCatalog = false },
+            CancellationToken.None);
+        var notFound = Assert.IsType<NotFoundObjectResult>(forbiddenAction);
+        var errEnvelope = Assert.IsType<ResultsData<bool>>(notFound.Value);
+        Assert.False(errEnvelope.IsSuccess);
+
+        var untouchedRecipe = await context.Recipes.AsNoTracking().FirstAsync(r => r.Id == recipeId);
+        Assert.True(untouchedRecipe.ShowInCatalog);
     }
 }
