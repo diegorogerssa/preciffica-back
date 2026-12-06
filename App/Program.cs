@@ -30,6 +30,7 @@ builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<Application.Services.IRecipePricingService, Application.Services.RecipePricingService>();
 builder.Services.AddScoped<IImageStorageService, CloudinaryService>();
+builder.Services.AddScoped<ISpreadsheetInspectorService, ClosedXmlSpreadsheetInspector>();
 builder.Services.AddHttpClient<IEmailService, BrevoEmailService>();
 
 // Configure JWT Bearer Authentication
@@ -113,6 +114,7 @@ builder.Services.AddScoped<Application.Handlers.Dashboard.GetFinancialPerformanc
 builder.Services.AddScoped<Application.Handlers.Dashboard.GetTopSellingProductsHandler>();
 builder.Services.AddScoped<Application.Handlers.Settings.GetGlobalSettingsHandler>();
 builder.Services.AddScoped<Application.Handlers.Settings.UpdateGlobalSettingsHandler>();
+builder.Services.AddScoped<Application.Handlers.Import.ConfirmSpreadsheetImportHandler>();
 
 // Configure CORS for frontend
 var allowedOrigins = (builder.Configuration["CORS_ORIGINS"] ?? Environment.GetEnvironmentVariable("CORS_ORIGINS"))
