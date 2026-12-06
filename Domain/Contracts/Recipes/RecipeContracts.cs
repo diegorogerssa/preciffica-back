@@ -2,6 +2,11 @@ using Domain.Entities;
 using Domain.Results;
 namespace Domain.Contracts.Recipes;
 
+public class UpdateRecipeCatalogVisibilityRequest
+{
+    public bool ShowInCatalog { get; set; }
+}
+
 public class RecipeImageDto
 {
     public int Id { get; set; }

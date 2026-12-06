@@ -534,4 +534,51 @@ public sealed class StoreCategoriesAndCheckoutTests
         Assert.NotNull(singleA);
         Assert.Equal(7, singleA!.TotalSold);
     }
+
+    [Fact]
+    public async Task AuthAndCatalog_PersistAndExposeShowProductQuestionButton()
+    {
+        var (context, connection, account) = await CreateDbAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var storage = new RecordingImageStorage();
+        var config = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        var authService = new AuthService(context, new DummyTokenService(), new DummyEmailService(), storage, config);
+        var catalogController = new CatalogController(context);
+
+        // Default must be false
+        var initialAction = await catalogController.GetPublicCatalog(account.Username, CancellationToken.None);
+        var initialOk = Assert.IsType<OkObjectResult>(initialAction);
+        var initialDto = Assert.IsType<ResultsData<PublicCatalogDto>>(initialOk.Value).Data!;
+        Assert.False(initialDto.ShowProductQuestionButton);
+
+        // Enable ShowProductQuestionButton
+        var enableResult = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            ShowProductQuestionButton = true
+        }, CancellationToken.None);
+        Assert.True(enableResult.IsSuccess);
+        Assert.True(enableResult.Data!.ShowProductQuestionButton);
+
+        var enabledAction = await catalogController.GetPublicCatalog(account.Username, CancellationToken.None);
+        var enabledOk = Assert.IsType<OkObjectResult>(enabledAction);
+        var enabledDto = Assert.IsType<ResultsData<PublicCatalogDto>>(enabledOk.Value).Data!;
+        Assert.True(enabledDto.ShowProductQuestionButton);
+
+        // Disable back to false
+        var disableResult = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            ShowProductQuestionButton = false
+        }, CancellationToken.None);
+        Assert.True(disableResult.IsSuccess);
+        Assert.False(disableResult.Data!.ShowProductQuestionButton);
+
+        var disabledAction = await catalogController.GetPublicCatalog(account.Username, CancellationToken.None);
+        var disabledOk = Assert.IsType<OkObjectResult>(disabledAction);
+        var disabledDto = Assert.IsType<ResultsData<PublicCatalogDto>>(disabledOk.Value).Data!;
+        Assert.False(disabledDto.ShowProductQuestionButton);
+    }
 }

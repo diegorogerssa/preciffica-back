@@ -35,6 +35,7 @@ public class Account
     public bool ShowFeaturedSection { get; set; } = true;
     public bool ShowBestSellerBadge { get; set; } = true;
     public bool ShowWeightAndYield { get; set; } = true;
+    public bool ShowProductQuestionButton { get; set; } = false;
     public string? StoreWhatsAppGreeting { get; set; }
     public string? StoreCheckoutFieldsJson { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
