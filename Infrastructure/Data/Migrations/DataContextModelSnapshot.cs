@@ -88,6 +88,12 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("show_featured_section");
 
+                    b.Property<bool>("ShowProductQuestionButton")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("show_product_question_button");
+
                     b.Property<bool>("ShowWeightAndYield")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")

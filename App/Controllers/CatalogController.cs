@@ -53,6 +53,7 @@ public class PublicCatalogDto
     public bool ShowFeaturedSection { get; set; } = true;
     public bool ShowBestSellerBadge { get; set; } = true;
     public bool ShowWeightAndYield { get; set; } = true;
+    public bool ShowProductQuestionButton { get; set; } = false;
     public string? StoreWhatsAppGreeting { get; set; }
     public List<string> Categories { get; set; } = new();
     public List<PublicCatalogCategoryDto> CategoryDetails { get; set; } = new();
@@ -237,6 +238,7 @@ public class CatalogController : BaseApiController
             ShowFeaturedSection = account.ShowFeaturedSection,
             ShowBestSellerBadge = account.ShowBestSellerBadge,
             ShowWeightAndYield = account.ShowWeightAndYield,
+            ShowProductQuestionButton = account.ShowProductQuestionButton,
             StoreWhatsAppGreeting = account.StoreWhatsAppGreeting,
             Categories = categoryDetails.Select(c => c.Name).ToList(),
             CategoryDetails = categoryDetails,
