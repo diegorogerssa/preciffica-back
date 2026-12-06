@@ -94,6 +94,11 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("show_weight_and_yield");
 
+                    b.Property<string>("StoreAllCategoryIconKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_all_category_icon_key");
+
                     b.Property<string>("StoreAllCategoryImagePublicId")
                         .HasMaxLength(512)
                         .HasColumnType("VARCHAR")
@@ -908,6 +913,11 @@ namespace Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TIMESTAMP")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("IconKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("icon_key");
 
                     b.Property<string>("ImagePublicId")
                         .HasMaxLength(512)

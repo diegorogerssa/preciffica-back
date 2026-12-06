@@ -40,6 +40,7 @@ public class CategoriesController : BaseApiController
             {
                 Id = c.Id,
                 Name = c.Name,
+                IconKey = c.IconKey,
                 ImageUrl = c.ImageUrl,
                 ImagePublicId = c.ImagePublicId,
                 SortOrder = c.SortOrder
@@ -76,6 +77,7 @@ public class CategoriesController : BaseApiController
         {
             OwnerId = ownerId,
             Name = name,
+            IconKey = NormalizeIconKey(request.IconKey),
             ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim(),
             ImagePublicId = string.IsNullOrWhiteSpace(request.ImageUrl) || string.IsNullOrWhiteSpace(request.ImagePublicId)
                 ? null
@@ -116,6 +118,7 @@ public class CategoriesController : BaseApiController
 
         existing.Name = name;
         existing.SortOrder = request.SortOrder;
+        existing.IconKey = NormalizeIconKey(request.IconKey);
         existing.ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim();
         existing.ImagePublicId = string.IsNullOrWhiteSpace(request.ImageUrl) || string.IsNullOrWhiteSpace(request.ImagePublicId)
             ? null
@@ -179,10 +182,18 @@ public class CategoriesController : BaseApiController
         return FromResult(result);
     }
 
+    private static string? NormalizeIconKey(string? iconKey)
+    {
+        if (string.IsNullOrWhiteSpace(iconKey)) return null;
+        var trimmed = iconKey.Trim().ToLowerInvariant();
+        return trimmed.Length > 60 ? trimmed[..60] : trimmed;
+    }
+
     private static StoreCategoryDto MapDto(StoreCategory c) => new()
     {
         Id = c.Id,
         Name = c.Name,
+        IconKey = c.IconKey,
         ImageUrl = c.ImageUrl,
         ImagePublicId = c.ImagePublicId,
         SortOrder = c.SortOrder

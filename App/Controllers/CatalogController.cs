@@ -11,6 +11,7 @@ namespace App.Controllers;
 public class PublicCatalogCategoryDto
 {
     public string Name { get; set; } = string.Empty;
+    public string? IconKey { get; set; }
     public string? ImageUrl { get; set; }
 }
 
@@ -44,6 +45,7 @@ public class PublicCatalogDto
     public string StoreTheme { get; set; } = StorefrontConfigHelper.DefaultTheme;
     public StoreCustomColorsDto? StoreCustomColors { get; set; }
     public string? StoreAllCategoryImageUrl { get; set; }
+    public string? StoreAllCategoryIconKey { get; set; }
     public string? StoreAnnouncementBar { get; set; }
     public string StoreBannerMode { get; set; } = StorefrontConfigHelper.DefaultBannerMode;
     public int? StoreBannerRecipeId { get; set; }
@@ -176,6 +178,7 @@ public class CatalogController : BaseApiController
                 categoryDetails.Add(new PublicCatalogCategoryDto
                 {
                     Name = sc.Name,
+                    IconKey = sc.IconKey,
                     ImageUrl = sc.ImageUrl
                 });
             }
@@ -188,6 +191,7 @@ public class CatalogController : BaseApiController
                 categoryDetails.Add(new PublicCatalogCategoryDto
                 {
                     Name = rc,
+                    IconKey = null,
                     ImageUrl = null
                 });
             }
@@ -225,6 +229,7 @@ public class CatalogController : BaseApiController
                 ? (StorefrontConfigHelper.ParseCustomColors(account.StoreCustomColorsJson) ?? new StoreCustomColorsDto())
                 : StorefrontConfigHelper.ParseCustomColors(account.StoreCustomColorsJson),
             StoreAllCategoryImageUrl = account.StoreAllCategoryImageUrl,
+            StoreAllCategoryIconKey = account.StoreAllCategoryIconKey,
             StoreAnnouncementBar = account.StoreAnnouncementBar,
             StoreBannerMode = normalizedBannerMode,
             StoreBannerRecipeId = bannerRecipeId,
