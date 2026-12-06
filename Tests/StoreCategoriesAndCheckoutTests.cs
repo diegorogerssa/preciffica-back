@@ -2,6 +2,7 @@ using App.Controllers;
 using Application.Handlers.Auth;
 using Domain.Contracts.Store;
 using Domain.Entities;
+using Domain.Entities.Enums;
 using Domain.Results;
 using Domain.Services;
 using Infrastructure.Data;
@@ -217,5 +218,156 @@ public sealed class StoreCategoriesAndCheckoutTests
         Assert.Equal("https://cdn.example.com/categories/tortas.png", dto.CategoryDetails[0].ImageUrl);
         Assert.Equal("Sem Cadastro", dto.CategoryDetails[1].Name);
         Assert.Null(dto.CategoryDetails[1].ImageUrl);
+    }
+
+    [Fact]
+    public async Task AuthAndCatalog_SupportsCustomColorsAllCategoryIconBannerModesAndBestSellers()
+    {
+        var (context, connection, account) = await CreateDbAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var otherAccount = new Account
+        {
+            Username = "outra",
+            Email = "outra@example.com",
+            IsActive = true,
+            EmailVerified = true
+        };
+        context.Accounts.Add(otherAccount);
+        await context.SaveChangesAsync();
+
+        var myRecipeA = new Recipe { OwnerId = account.Id, Name = "Bolo Ninho", Category = "Bolos", ShowInCatalog = true, FinalPrice = 90m };
+        var myRecipeB = new Recipe { OwnerId = account.Id, Name = "Brigadeiro", Category = "Doces", ShowInCatalog = true, FinalPrice = 5m };
+        var otherRecipe = new Recipe { OwnerId = otherAccount.Id, Name = "Receita Alheia", ShowInCatalog = true, FinalPrice = 50m };
+        context.Recipes.AddRange(myRecipeA, myRecipeB, otherRecipe);
+        await context.SaveChangesAsync();
+
+        var storage = new RecordingImageStorage();
+        var config = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        var authService = new AuthService(context, new DummyTokenService(), new DummyEmailService(), storage, config);
+
+        // Reject invalid hex color
+        var badColor = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            StoreTheme = "custom",
+            StoreCustomColors = new StoreCustomColorsDto { Primary = "azul" }
+        }, CancellationToken.None);
+        Assert.False(badColor.IsSuccess);
+
+        // Reject invalid banner mode
+        var badBannerMode = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            StoreBannerMode = "inexistente"
+        }, CancellationToken.None);
+        Assert.False(badBannerMode.IsSuccess);
+
+        // Reject recipe belonging to another owner
+        var badRecipe = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            StoreBannerMode = "recipe",
+            StoreBannerRecipeId = otherRecipe.Id
+        }, CancellationToken.None);
+        Assert.False(badRecipe.IsSuccess);
+
+        // Initial valid save with custom theme + "Todos" icon
+        var firstSave = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            StoreTheme = "custom",
+            StoreCustomColors = new StoreCustomColorsDto
+            {
+                PageBg = "#fff8f0",
+                CardBg = "#ffffff",
+                Primary = "#d97706",
+                Accent = "#92400e",
+                Text = "#1c1917"
+            },
+            StoreAllCategoryImageUrl = "https://cdn.example.com/categories/todos-v1.png",
+            StoreAllCategoryImagePublicId = "categories/todos-v1",
+            StoreAnnouncementBar = "Encomendas de Natal abertas!",
+            StoreBannerMode = "recipe",
+            StoreBannerRecipeId = myRecipeA.Id,
+            ShowBestSellerBadge = false,
+            ShowWeightAndYield = true,
+            StoreWhatsAppGreeting = "Oi! Vim pelo cardápio:"
+        }, CancellationToken.None);
+
+        Assert.True(firstSave.IsSuccess);
+        Assert.Equal("custom", firstSave.Data!.StoreTheme);
+        Assert.Equal("#D97706", firstSave.Data.StoreCustomColors!.Primary);
+        Assert.Equal("https://cdn.example.com/categories/todos-v1.png", firstSave.Data.StoreAllCategoryImageUrl);
+        Assert.Equal("Encomendas de Natal abertas!", firstSave.Data.StoreAnnouncementBar);
+        Assert.Equal("recipe", firstSave.Data.StoreBannerMode);
+        Assert.Equal(myRecipeA.Id, firstSave.Data.StoreBannerRecipeId);
+        Assert.False(firstSave.Data.ShowBestSellerBadge);
+        Assert.True(firstSave.Data.ShowWeightAndYield);
+        Assert.Equal("Oi! Vim pelo cardápio:", firstSave.Data.StoreWhatsAppGreeting);
+
+        // Replace "Todos" icon and verify Cloudinary cleanup
+        var secondSave = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            StoreTheme = "custom",
+            StoreCustomColors = new StoreCustomColorsDto { Primary = "#d97706" },
+            StoreAllCategoryImageUrl = "https://cdn.example.com/categories/todos-v2.png",
+            StoreAllCategoryImagePublicId = "categories/todos-v2",
+            StoreAnnouncementBar = "Encomendas de Natal abertas!",
+            StoreBannerMode = "recipe",
+            StoreBannerRecipeId = myRecipeA.Id,
+            ShowBestSellerBadge = true,
+            ShowWeightAndYield = false,
+            StoreWhatsAppGreeting = "Oi! Vim pelo cardápio:"
+        }, CancellationToken.None);
+
+        Assert.True(secondSave.IsSuccess);
+        Assert.Contains("categories/todos-v1", storage.DeletedPublicIds);
+
+        // Seed orders to check BestSellerItemIds ranking in CatalogController
+        var client = new User { OwnerId = account.Id, Name = "Cliente Teste", Password = "x" };
+        var fee = new PlatformFee { Name = FeeEnum.None, PercentageRate = 0 };
+        context.Users.Add(client);
+        context.PlatformFees.Add(fee);
+        await context.SaveChangesAsync();
+
+        var order = new Order
+        {
+            OwnerId = account.Id,
+            DateOrder = DateTime.UtcNow,
+            Status = StatusOrderEnum.Completed,
+            RecipeId = myRecipeB.Id,
+            UserId = client.Id,
+            PlatformId = fee.Id,
+            SaleType = SaleType.Direct,
+            TotalValue = 150m
+        };
+        context.Orders.Add(order);
+        await context.SaveChangesAsync();
+
+        context.OrderItems.AddRange(
+            new OrderItem { OrderId = order.Id, RecipeId = myRecipeB.Id, Quantity = 12, UnitPrice = 5m, UnitCost = 2m },
+            new OrderItem { OrderId = order.Id, RecipeId = myRecipeA.Id, Quantity = 2, UnitPrice = 90m, UnitCost = 30m }
+        );
+        await context.SaveChangesAsync();
+
+        var catalogController = new CatalogController(context);
+        var catalogAction = await catalogController.GetPublicCatalog("doceria", CancellationToken.None);
+        var okResult = Assert.IsType<OkObjectResult>(catalogAction);
+        var dto = Assert.IsType<ResultsData<PublicCatalogDto>>(okResult.Value).Data!;
+
+        Assert.Equal("custom", dto.StoreTheme);
+        Assert.NotNull(dto.StoreCustomColors);
+        Assert.Equal("#D97706", dto.StoreCustomColors!.Primary);
+        Assert.Equal("https://cdn.example.com/categories/todos-v2.png", dto.StoreAllCategoryImageUrl);
+        Assert.Equal("Encomendas de Natal abertas!", dto.StoreAnnouncementBar);
+        Assert.Equal("recipe", dto.StoreBannerMode);
+        Assert.Equal(myRecipeA.Id, dto.StoreBannerRecipeId);
+        Assert.True(dto.ShowBestSellerBadge);
+        Assert.False(dto.ShowWeightAndYield);
+        Assert.Equal("Oi! Vim pelo cardápio:", dto.StoreWhatsAppGreeting);
+        Assert.Equal(new List<int> { myRecipeB.Id, myRecipeA.Id }, dto.BestSellerItemIds);
     }
 }
