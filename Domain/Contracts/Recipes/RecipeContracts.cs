@@ -2,6 +2,14 @@ using Domain.Entities;
 using Domain.Results;
 namespace Domain.Contracts.Recipes;
 
+public class RecipeImageDto
+{
+    public int Id { get; set; }
+    public string Url { get; set; } = string.Empty;
+    public string PublicId { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+}
+
 public class RecipeIngredientDto
 {
     public int ProductId { get; set; }
@@ -18,6 +26,8 @@ public class RecipeDto
     public decimal Cost { get; set; }
     public decimal FinalWeight { get; set; }
     public string? Description { get; set; }
+    public string? Category { get; set; }
+    public bool IsFeatured { get; set; }
     public decimal Margin { get; set; }
     public decimal FixedCostsPercentage { get; set; }
     public decimal VariableCostsPercentage { get; set; }
@@ -34,4 +44,5 @@ public class RecipeDto
     public decimal CurrentIngredientsCost { get; set; }
     public bool HasOutdatedIngredientCost { get; set; }
     public List<RecipeIngredientDto> Ingredients { get; set; } = new();
+    public List<RecipeImageDto> Images { get; set; } = new();
 }

@@ -12,6 +12,8 @@ public class Recipe
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
+    public string? Category { get; set; }
+    public bool IsFeatured { get; set; } = false;
     public bool ShowInCatalog { get; set; } = true;
 
     public Account Owner { get; set; } = null!;
@@ -30,4 +32,5 @@ public class Recipe
     public decimal FinalPrice { get; set; }                // Preço Final (editável)
     
     public ICollection<RecipeProduct> RecipeProducts { get; set; } = new List<RecipeProduct>();
+    public ICollection<RecipeImage> Images { get; set; } = new List<RecipeImage>();
 }

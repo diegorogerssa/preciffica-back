@@ -1,8 +1,8 @@
-using Domain.Contracts.Recipes;
 using Domain.Entities;
-using Domain.Results;
 using Domain.Repository;
+using Domain.Results;
 using Infrastructure.Commands.Recipes;
+
 namespace Application.Handlers.Recipes;
 
 public class CreateRecipeHandler
@@ -21,12 +21,24 @@ public class CreateRecipeHandler
             return new ResultsData<int>(0, false, "O nome da receita é obrigatório.");
         }
 
+        var (isValid, error, images, coverUrl, coverPublicId) = RecipeMappingHelper.BuildRecipeImages(
+            request.Images,
+            request.ImageUrl,
+            request.ImagePublicId);
+
+        if (!isValid)
+        {
+            return new ResultsData<int>(0, false, error!);
+        }
+
         var recipe = new Recipe
         {
             Name = request.Name.Trim(),
             Cost = request.Cost,
             FinalWeight = request.FinalWeight,
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            Category = RecipeMappingHelper.NormalizeCategory(request.Category),
+            IsFeatured = request.IsFeatured,
             FixedCostsPercentage = request.FixedCostsPercentage,
             VariableCostsPercentage = request.VariableCostsPercentage,
             ProfitPercentage = request.ProfitPercentage < 0 ? 0 : request.ProfitPercentage,
@@ -36,9 +48,10 @@ public class CreateRecipeHandler
             SuggestedPrice = request.SuggestedPrice,
             SuggestedPlatformPrice = request.SuggestedPlatformPrice,
             FinalPrice = request.FinalPrice,
-            ImageUrl = request.ImageUrl,
-            ImagePublicId = request.ImagePublicId,
+            ImageUrl = coverUrl,
+            ImagePublicId = coverPublicId,
             ShowInCatalog = request.ShowInCatalog,
+            Images = images,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 ProductId = i.ProductId,

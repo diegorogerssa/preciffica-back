@@ -25,6 +25,17 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .HasMaxLength(512)
             .IsRequired(false);
 
+        builder.Property(x => x.Category)
+            .HasColumnName("category")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(60)
+            .IsRequired(false);
+
+        builder.Property(x => x.IsFeatured)
+            .IsRequired()
+            .HasColumnName("is_featured")
+            .HasDefaultValue(false);
+
         builder.Property(x => x.ShowInCatalog)
             .IsRequired()
             .HasColumnName("show_in_catalog")
@@ -109,6 +120,13 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .WithOne(x => x.Recipe)
             .HasForeignKey(x => x.RecipeId)
             .HasConstraintName("fk_recipe_product_recipe")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder
+            .HasMany(x => x.Images)
+            .WithOne(x => x.Recipe)
+            .HasForeignKey(x => x.RecipeId)
+            .HasConstraintName("fk_recipe_image_recipe")
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

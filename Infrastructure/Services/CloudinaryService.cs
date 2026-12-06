@@ -36,17 +36,22 @@ public class CloudinaryService : IImageStorageService
         Stream fileStream,
         string fileName,
         int ownerId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string folder = "recipes")
     {
         if (_cloudinary == null)
         {
             throw new InvalidOperationException("Credenciais do Cloudinary não estão configuradas.");
         }
 
+        var safeFolder = string.Equals(folder, "store", StringComparison.OrdinalIgnoreCase)
+            ? "store"
+            : "recipes";
+
         var uploadParams = new ImageUploadParams
         {
             File = new FileDescription(fileName, fileStream),
-            Folder = $"preciffica/users/{ownerId}/recipes",
+            Folder = $"preciffica/users/{ownerId}/{safeFolder}",
             Transformation = new Transformation().Width(1000).Crop("limit").Quality("auto").FetchFormat("auto")
         };
 

@@ -55,6 +55,14 @@ public class UpdateStoreProfileRequest
     public string? StoreName { get; set; }
     public string? StoreBio { get; set; }
     public string? StoreWhatsApp { get; set; }
+    public string? StoreLogoUrl { get; set; }
+    public string? StoreLogoPublicId { get; set; }
+    public string? StoreBannerTitle { get; set; }
+    public string? StoreBannerSubtitle { get; set; }
+    public string? StoreBannerImageUrl { get; set; }
+    public string? StoreBannerImagePublicId { get; set; }
+    public string? StorePromoTitle { get; set; }
+    public string? StorePromoSubtitle { get; set; }
 }
 
 public class AuthUserDto
@@ -69,6 +77,14 @@ public class AuthUserDto
     public string? StoreName { get; set; }
     public string? StoreBio { get; set; }
     public string? StoreWhatsApp { get; set; }
+    public string? StoreLogoUrl { get; set; }
+    public string? StoreLogoPublicId { get; set; }
+    public string? StoreBannerTitle { get; set; }
+    public string? StoreBannerSubtitle { get; set; }
+    public string? StoreBannerImageUrl { get; set; }
+    public string? StoreBannerImagePublicId { get; set; }
+    public string? StorePromoTitle { get; set; }
+    public string? StorePromoSubtitle { get; set; }
 }
 
 public class AuthResponseDto
@@ -84,6 +100,7 @@ public class AuthService
     private readonly DataContext _context;
     private readonly ITokenService _tokenService;
     private readonly IEmailService _emailService;
+    private readonly IImageStorageService _imageStorage;
     private readonly IConfiguration _configuration;
     private readonly PasswordHasher<Account> _passwordHasher = new();
 
@@ -93,11 +110,13 @@ public class AuthService
         DataContext context,
         ITokenService tokenService,
         IEmailService emailService,
+        IImageStorageService imageStorage,
         IConfiguration configuration)
     {
         _context = context;
         _tokenService = tokenService;
         _emailService = emailService;
+        _imageStorage = imageStorage;
         _configuration = configuration;
     }
 
@@ -410,6 +429,9 @@ public class AuthService
         if (request.CatalogEnabled && !account.EmailVerified)
             return ResultsData<AuthUserDto>.Error("Confirme seu e-mail antes de publicar sua Vitrine Online.");
 
+        var oldLogoPublicId = account.StoreLogoPublicId;
+        var oldBannerPublicId = account.StoreBannerImagePublicId;
+
         account.CatalogEnabled = request.CatalogEnabled;
         account.StoreName = string.IsNullOrWhiteSpace(request.StoreName) ? null : request.StoreName.Trim();
         account.StoreBio = string.IsNullOrWhiteSpace(request.StoreBio) ? null : request.StoreBio.Trim();
@@ -417,7 +439,35 @@ public class AuthService
             ? null
             : Regex.Replace(request.StoreWhatsApp, "[^0-9]", string.Empty);
 
+        account.StoreLogoUrl = string.IsNullOrWhiteSpace(request.StoreLogoUrl) ? null : request.StoreLogoUrl.Trim();
+        account.StoreLogoPublicId = string.IsNullOrWhiteSpace(request.StoreLogoUrl) || string.IsNullOrWhiteSpace(request.StoreLogoPublicId)
+            ? null
+            : request.StoreLogoPublicId.Trim();
+
+        account.StoreBannerTitle = string.IsNullOrWhiteSpace(request.StoreBannerTitle) ? null : request.StoreBannerTitle.Trim();
+        account.StoreBannerSubtitle = string.IsNullOrWhiteSpace(request.StoreBannerSubtitle) ? null : request.StoreBannerSubtitle.Trim();
+        account.StoreBannerImageUrl = string.IsNullOrWhiteSpace(request.StoreBannerImageUrl) ? null : request.StoreBannerImageUrl.Trim();
+        account.StoreBannerImagePublicId = string.IsNullOrWhiteSpace(request.StoreBannerImageUrl) || string.IsNullOrWhiteSpace(request.StoreBannerImagePublicId)
+            ? null
+            : request.StoreBannerImagePublicId.Trim();
+
+        account.StorePromoTitle = string.IsNullOrWhiteSpace(request.StorePromoTitle) ? null : request.StorePromoTitle.Trim();
+        account.StorePromoSubtitle = string.IsNullOrWhiteSpace(request.StorePromoSubtitle) ? null : request.StorePromoSubtitle.Trim();
+
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(oldLogoPublicId)
+            && !string.Equals(oldLogoPublicId, account.StoreLogoPublicId, StringComparison.Ordinal))
+        {
+            await _imageStorage.DeleteImageAsync(oldLogoPublicId, cancellationToken);
+        }
+
+        if (!string.IsNullOrWhiteSpace(oldBannerPublicId)
+            && !string.Equals(oldBannerPublicId, account.StoreBannerImagePublicId, StringComparison.Ordinal))
+        {
+            await _imageStorage.DeleteImageAsync(oldBannerPublicId, cancellationToken);
+        }
+
         return new ResultsData<AuthUserDto>(MapUser(account), true, "Configurações da vitrine salvas com sucesso!");
     }
 
@@ -494,6 +544,14 @@ public class AuthService
         CatalogEnabled = account.CatalogEnabled,
         StoreName = account.StoreName,
         StoreBio = account.StoreBio,
-        StoreWhatsApp = account.StoreWhatsApp
+        StoreWhatsApp = account.StoreWhatsApp,
+        StoreLogoUrl = account.StoreLogoUrl,
+        StoreLogoPublicId = account.StoreLogoPublicId,
+        StoreBannerTitle = account.StoreBannerTitle,
+        StoreBannerSubtitle = account.StoreBannerSubtitle,
+        StoreBannerImageUrl = account.StoreBannerImageUrl,
+        StoreBannerImagePublicId = account.StoreBannerImagePublicId,
+        StorePromoTitle = account.StorePromoTitle,
+        StorePromoSubtitle = account.StorePromoSubtitle
     };
 }

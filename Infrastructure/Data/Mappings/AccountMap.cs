@@ -82,6 +82,54 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasMaxLength(30)
             .IsRequired(false);
 
+        builder.Property(x => x.StoreLogoUrl)
+            .HasColumnName("store_logo_url")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreLogoPublicId)
+            .HasColumnName("store_logo_public_id")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreBannerTitle)
+            .HasColumnName("store_banner_title")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(150)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreBannerSubtitle)
+            .HasColumnName("store_banner_subtitle")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(255)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreBannerImageUrl)
+            .HasColumnName("store_banner_image_url")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.Property(x => x.StoreBannerImagePublicId)
+            .HasColumnName("store_banner_image_public_id")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(512)
+            .IsRequired(false);
+
+        builder.Property(x => x.StorePromoTitle)
+            .HasColumnName("store_promo_title")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(150)
+            .IsRequired(false);
+
+        builder.Property(x => x.StorePromoSubtitle)
+            .HasColumnName("store_promo_subtitle")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(255)
+            .IsRequired(false);
+
         builder.Property(x => x.CreatedAt)
             .IsRequired()
             .HasColumnName("created_at")

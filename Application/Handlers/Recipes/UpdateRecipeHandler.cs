@@ -2,6 +2,7 @@ using Domain.Entities;
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Recipes;
+
 namespace Application.Handlers.Recipes;
 
 public class UpdateRecipeHandler
@@ -20,6 +21,17 @@ public class UpdateRecipeHandler
             return new ResultsData<bool>(false, false, "O nome da receita é obrigatório.");
         }
 
+        var (isValid, error, images, coverUrl, coverPublicId) = RecipeMappingHelper.BuildRecipeImages(
+            request.Images,
+            request.ImageUrl,
+            request.ImagePublicId,
+            request.Id);
+
+        if (!isValid)
+        {
+            return new ResultsData<bool>(false, false, error!);
+        }
+
         var recipe = new Recipe
         {
             Id = request.Id,
@@ -27,6 +39,8 @@ public class UpdateRecipeHandler
             Cost = request.Cost,
             FinalWeight = request.FinalWeight,
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            Category = RecipeMappingHelper.NormalizeCategory(request.Category),
+            IsFeatured = request.IsFeatured,
             FixedCostsPercentage = request.FixedCostsPercentage,
             VariableCostsPercentage = request.VariableCostsPercentage,
             ProfitPercentage = request.ProfitPercentage < 0 ? 0 : request.ProfitPercentage,
@@ -36,9 +50,10 @@ public class UpdateRecipeHandler
             SuggestedPrice = request.SuggestedPrice,
             SuggestedPlatformPrice = request.SuggestedPlatformPrice,
             FinalPrice = request.FinalPrice,
-            ImageUrl = request.ImageUrl,
-            ImagePublicId = request.ImagePublicId,
+            ImageUrl = coverUrl,
+            ImagePublicId = coverPublicId,
             ShowInCatalog = request.ShowInCatalog,
+            Images = images,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 RecipeId = request.Id,
@@ -48,8 +63,8 @@ public class UpdateRecipeHandler
         };
 
         var success = await _repository.UpdateRecipe(recipe, cancellationToken);
-        
-        return success 
+
+        return success
             ? new ResultsData<bool>(true, true)
             : new ResultsData<bool>(false, false, "Receita não encontrada.");
     }

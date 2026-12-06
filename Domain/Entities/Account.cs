@@ -15,6 +15,14 @@ public class Account
     public string? StoreName { get; set; }
     public string? StoreBio { get; set; }
     public string? StoreWhatsApp { get; set; }
+    public string? StoreLogoUrl { get; set; }
+    public string? StoreLogoPublicId { get; set; }
+    public string? StoreBannerTitle { get; set; }
+    public string? StoreBannerSubtitle { get; set; }
+    public string? StoreBannerImageUrl { get; set; }
+    public string? StoreBannerImagePublicId { get; set; }
+    public string? StorePromoTitle { get; set; }
+    public string? StorePromoSubtitle { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
