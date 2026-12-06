@@ -76,11 +76,38 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("show_banner");
 
+                    b.Property<bool>("ShowBestSellerBadge")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true)
+                        .HasColumnName("show_best_seller_badge");
+
                     b.Property<bool>("ShowFeaturedSection")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true)
                         .HasColumnName("show_featured_section");
+
+                    b.Property<bool>("ShowWeightAndYield")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true)
+                        .HasColumnName("show_weight_and_yield");
+
+                    b.Property<string>("StoreAllCategoryImagePublicId")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_all_category_image_public_id");
+
+                    b.Property<string>("StoreAllCategoryImageUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_all_category_image_url");
+
+                    b.Property<string>("StoreAnnouncementBar")
+                        .HasMaxLength(180)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_announcement_bar");
 
                     b.Property<string>("StoreBannerImagePublicId")
                         .HasMaxLength(512)
@@ -91,6 +118,18 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("store_banner_image_url");
+
+                    b.Property<string>("StoreBannerMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("VARCHAR")
+                        .HasDefaultValue("custom")
+                        .HasColumnName("store_banner_mode");
+
+                    b.Property<int?>("StoreBannerRecipeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("store_banner_recipe_id");
 
                     b.Property<string>("StoreBannerSubtitle")
                         .HasMaxLength(255)
@@ -109,6 +148,10 @@ namespace Infrastructure.Data.Migrations
                     b.Property<string>("StoreCheckoutFieldsJson")
                         .HasColumnType("TEXT")
                         .HasColumnName("store_checkout_fields_json");
+
+                    b.Property<string>("StoreCustomColorsJson")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("store_custom_colors_json");
 
                     b.Property<string>("StoreLogoPublicId")
                         .HasMaxLength(512)
@@ -147,6 +190,11 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("VARCHAR")
                         .HasColumnName("store_whatsapp");
+
+                    b.Property<string>("StoreWhatsAppGreeting")
+                        .HasMaxLength(240)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("store_whatsapp_greeting");
 
                     b.Property<string>("Username")
                         .IsRequired()
