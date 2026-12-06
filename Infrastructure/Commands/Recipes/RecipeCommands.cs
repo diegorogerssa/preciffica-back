@@ -19,12 +19,21 @@ public class RecipeIngredientInput
     public decimal Quantity { get; set; }
 }
 
+public class RecipeImageInput
+{
+    public string Url { get; set; } = string.Empty;
+    public string? PublicId { get; set; }
+    public int SortOrder { get; set; }
+}
+
 public class CreateRecipeCommand
 {
     public string Name { get; set; } = string.Empty;
     public decimal Cost { get; set; }
     public decimal FinalWeight { get; set; }
     public string? Description { get; set; }
+    public string? Category { get; set; }
+    public bool IsFeatured { get; set; }
     public decimal FixedCostsPercentage { get; set; }
     public decimal VariableCostsPercentage { get; set; }
     public decimal ProfitPercentage { get; set; } = 100m;
@@ -38,4 +47,5 @@ public class CreateRecipeCommand
     public string? ImagePublicId { get; set; }
     public bool ShowInCatalog { get; set; } = true;
     public List<RecipeIngredientInput>? Ingredients { get; set; }
+    public List<RecipeImageInput>? Images { get; set; }
 }

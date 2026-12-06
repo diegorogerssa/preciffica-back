@@ -20,10 +20,6 @@ public class RecipesController : BaseApiController
     private readonly IImageStorageService _imageStorage;
     private readonly ICurrentUserService _currentUser;
 
-    private static readonly string[] AllowedImageContentTypes = { "image/jpeg", "image/png", "image/webp" };
-    private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
-    private const long MaxImageSizeBytes = 5 * 1024 * 1024; // 5 MB
-
     public RecipesController(
         GetRecipesHandler getRecipes,
         GetRecipeByIdHandler getRecipeById,
@@ -90,24 +86,12 @@ public class RecipesController : BaseApiController
     [HttpPost("upload-image")]
     public async Task<IActionResult> UploadImage(IFormFile file, CancellationToken cancellationToken)
     {
-        if (file == null || file.Length == 0)
-        {
-            return FromResult(ResultsData<ImageUploadResult>.Error("Nenhum arquivo enviado."));
-        }
-
-        if (file.Length > MaxImageSizeBytes)
-        {
-            return FromResult(ResultsData<ImageUploadResult>.Error("A imagem excede o limite máximo de 5 MB."));
-        }
-
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedImageExtensions.Contains(extension) || !AllowedImageContentTypes.Contains(file.ContentType.ToLowerInvariant()))
-        {
-            return FromResult(ResultsData<ImageUploadResult>.Error("Formato de imagem inválido. Envie JPG, PNG ou WEBP."));
-        }
-
-        await using var stream = file.OpenReadStream();
-        var uploaded = await _imageStorage.UploadImageAsync(stream, file.FileName, _currentUser.AccountId, cancellationToken);
-        return FromResult(ResultsData<ImageUploadResult>.Success(uploaded));
+        var result = await ImageUploadHelper.UploadValidatedAsync(
+            file,
+            _imageStorage,
+            _currentUser.AccountId,
+            "recipes",
+            cancellationToken);
+        return FromResult(result);
     }
 }

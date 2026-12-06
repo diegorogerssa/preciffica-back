@@ -29,6 +29,7 @@ public class RecipeRepository : IRecipeRepository
 
         var recipes = await _context.Recipes
             .Where(r => r.OwnerId == ownerId)
+            .Include(r => r.Images)
             .Include(r => r.RecipeProducts)
             .ThenInclude(rp => rp.Product)
             .ToListAsync(cancellationToken);
@@ -42,6 +43,7 @@ public class RecipeRepository : IRecipeRepository
 
         var recipe = await _context.Recipes
             .Where(r => r.OwnerId == ownerId)
+            .Include(r => r.Images)
             .Include(r => r.RecipeProducts)
             .ThenInclude(rp => rp.Product)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
@@ -86,21 +88,54 @@ public class RecipeRepository : IRecipeRepository
     {
         var ownerId = _currentUser.AccountId;
         var existing = await _context.Recipes
+            .Include(r => r.Images)
             .Include(r => r.RecipeProducts)
             .FirstOrDefaultAsync(r => r.Id == recipe.Id && r.OwnerId == ownerId, cancellationToken);
 
         if (existing == null) return false;
 
-        var oldImagePublicId = existing.ImagePublicId;
-        var imageChangedOrRemoved =
-            !string.IsNullOrWhiteSpace(oldImagePublicId) &&
-            !string.Equals(oldImagePublicId, recipe.ImagePublicId, StringComparison.Ordinal);
+        var oldPublicIds = existing.Images
+            .Select(i => i.PublicId)
+            .Append(existing.ImagePublicId ?? string.Empty)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var newImages = recipe.Images
+            .Where(i => !string.IsNullOrWhiteSpace(i.Url))
+            .OrderBy(i => i.SortOrder)
+            .Select((img, index) => new RecipeImage
+            {
+                RecipeId = existing.Id,
+                Url = img.Url.Trim(),
+                PublicId = img.PublicId?.Trim() ?? string.Empty,
+                SortOrder = index,
+                CreatedAt = DateTime.UtcNow
+            })
+            .ToList();
+
+        var newPublicIds = newImages
+            .Select(i => i.PublicId)
+            .Append(recipe.ImagePublicId ?? string.Empty)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var removedPublicIds = oldPublicIds
+            .Where(id => !newPublicIds.Contains(id))
+            .ToList();
+
+        var cover = newImages.FirstOrDefault();
 
         existing.Name = recipe.Name;
         existing.Cost = recipe.Cost;
         existing.Description = recipe.Description;
-        existing.ImageUrl = recipe.ImageUrl;
-        existing.ImagePublicId = recipe.ImagePublicId;
+        existing.Category = recipe.Category;
+        existing.IsFeatured = recipe.IsFeatured;
+        existing.ImageUrl = cover?.Url ?? recipe.ImageUrl;
+        existing.ImagePublicId = !string.IsNullOrWhiteSpace(cover?.PublicId)
+            ? cover.PublicId
+            : recipe.ImagePublicId;
         existing.ShowInCatalog = recipe.ShowInCatalog;
         existing.FixedCostsPercentage = recipe.FixedCostsPercentage;
         existing.VariableCostsPercentage = recipe.VariableCostsPercentage;
@@ -109,6 +144,9 @@ public class RecipeRepository : IRecipeRepository
         existing.CardFeePercentage = recipe.CardFeePercentage;
         existing.PlatformFeePercentage = recipe.PlatformFeePercentage;
         existing.FinalPrice = recipe.FinalPrice;
+
+        _context.RecipeImages.RemoveRange(existing.Images);
+        existing.Images = newImages;
 
         var requestedIds = recipe.RecipeProducts.Select(rp => rp.ProductId).Distinct().ToList();
         var ownedProducts = requestedIds.Count > 0
@@ -132,9 +170,9 @@ public class RecipeRepository : IRecipeRepository
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        if (imageChangedOrRemoved && !string.IsNullOrWhiteSpace(oldImagePublicId))
+        foreach (var publicId in removedPublicIds)
         {
-            await _imageStorage.DeleteImageAsync(oldImagePublicId, cancellationToken);
+            await _imageStorage.DeleteImageAsync(publicId, cancellationToken);
         }
 
         return true;
@@ -144,17 +182,23 @@ public class RecipeRepository : IRecipeRepository
     {
         var ownerId = _currentUser.AccountId;
         var recipe = await _context.Recipes
+            .Include(r => r.Images)
             .FirstOrDefaultAsync(r => r.Id == id && r.OwnerId == ownerId, cancellationToken);
         if (recipe == null) return false;
 
-        var publicIdToDelete = recipe.ImagePublicId;
+        var publicIdsToDelete = recipe.Images
+            .Select(i => i.PublicId)
+            .Append(recipe.ImagePublicId ?? string.Empty)
+            .Where(pid => !string.IsNullOrWhiteSpace(pid))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
         _context.Recipes.Remove(recipe);
         await _context.SaveChangesAsync(cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(publicIdToDelete))
+        foreach (var publicId in publicIdsToDelete)
         {
-            await _imageStorage.DeleteImageAsync(publicIdToDelete, cancellationToken);
+            await _imageStorage.DeleteImageAsync(publicId, cancellationToken);
         }
 
         return true;
@@ -235,6 +279,30 @@ public class RecipeRepository : IRecipeRepository
         var unitCost = r.Cost / safeYield;
         var margin = activePrice > 0 ? Math.Round(((activePrice - unitCost) / activePrice) * 100m, 2) : 0m;
 
+        var images = r.Images
+            .OrderBy(i => i.SortOrder)
+            .Select(i => new RecipeImageDto
+            {
+                Id = i.Id,
+                Url = i.Url,
+                PublicId = i.PublicId,
+                SortOrder = i.SortOrder
+            })
+            .ToList();
+
+        if (images.Count == 0 && !string.IsNullOrWhiteSpace(r.ImageUrl))
+        {
+            images.Add(new RecipeImageDto
+            {
+                Id = 0,
+                Url = r.ImageUrl,
+                PublicId = r.ImagePublicId ?? string.Empty,
+                SortOrder = 0
+            });
+        }
+
+        var cover = images.FirstOrDefault();
+
         return new RecipeDto
         {
             Id = r.Id,
@@ -242,6 +310,8 @@ public class RecipeRepository : IRecipeRepository
             Cost = r.Cost,
             FinalWeight = r.FinalWeight,
             Description = r.Description,
+            Category = r.Category,
+            IsFeatured = r.IsFeatured,
             Margin = margin,
             FixedCostsPercentage = r.FixedCostsPercentage,
             VariableCostsPercentage = r.VariableCostsPercentage,
@@ -252,12 +322,13 @@ public class RecipeRepository : IRecipeRepository
             SuggestedPrice = suggestedDirect,
             SuggestedPlatformPrice = suggestedPlatform,
             FinalPrice = r.FinalPrice,
-            ImageUrl = r.ImageUrl,
-            ImagePublicId = r.ImagePublicId,
+            ImageUrl = cover?.Url ?? r.ImageUrl,
+            ImagePublicId = !string.IsNullOrWhiteSpace(cover?.PublicId) ? cover.PublicId : r.ImagePublicId,
             ShowInCatalog = r.ShowInCatalog,
             CurrentIngredientsCost = currentIngredientsCost,
             HasOutdatedIngredientCost = hasOutdatedCost,
-            Ingredients = ingredients
+            Ingredients = ingredients,
+            Images = images
         };
     }
 }
