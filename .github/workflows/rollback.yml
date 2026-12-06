@@ -1,0 +1,236 @@
+name: Rollback Preciffica Database & App
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_source:
+        description: 'Origem do backup para restaurar'
+        required: true
+        default: 'latest-pre-deploy'
+        type: choice
+        options:
+          - latest-pre-deploy
+          - specific-pre-deploy
+          - b2
+      backup_filename:
+        description: 'Nome do arquivo em /opt/preciffica-back/backups (ex: pre-deploy-20261205-215000.db)'
+        required: false
+        default: ''
+        type: string
+      b2_timestamp:
+        description: 'Opcional (apenas b2): timestamp UTC ISO-8601 para PITR (ex: 2026-12-05T21:30:00Z)'
+        required: false
+        default: ''
+        type: string
+      git_ref:
+        description: 'Opcional: commit, tag ou branch para restaurar o código junto com o banco'
+        required: false
+        default: ''
+        type: string
+      confirm:
+        description: 'Digite exatamente ROLLBACK para confirmar a restauração'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate rollback inputs
+        env:
+          CONFIRM_INPUT: ${{ inputs.confirm }}
+          BACKUP_SOURCE: ${{ inputs.backup_source }}
+          BACKUP_FILENAME: ${{ inputs.backup_filename }}
+          B2_TIMESTAMP: ${{ inputs.b2_timestamp }}
+        run: |
+          if [ "$CONFIRM_INPUT" != "ROLLBACK" ]; then
+            echo "Confirmação inválida. Digite exatamente ROLLBACK para prosseguir."
+            exit 1
+          fi
+          if [ "$BACKUP_SOURCE" = "specific-pre-deploy" ]; then
+            if [ -z "$BACKUP_FILENAME" ]; then
+              echo "Informe backup_filename quando backup_source=specific-pre-deploy."
+              exit 1
+            fi
+            case "$BACKUP_FILENAME" in
+              */*|*..*|*" "*)
+                echo "backup_filename inválido."
+                exit 1
+                ;;
+            esac
+            if ! echo "$BACKUP_FILENAME" | grep -Eq '^[a-zA-Z0-9._-]+$'; then
+              echo "backup_filename contém caracteres não permitidos."
+              exit 1
+            fi
+          fi
+          if [ -n "$B2_TIMESTAMP" ] && ! echo "$B2_TIMESTAMP" | grep -Eq '^[0-9TZ:.-]+$'; then
+            echo "b2_timestamp inválido. Use formato UTC ISO-8601, ex: 2026-12-05T21:30:00Z."
+            exit 1
+          fi
+
+      - name: Checkout target git ref (optional)
+        if: ${{ inputs.git_ref != '' }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_ref }}
+
+      - name: Setup SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VM_SSH_KEY }}
+
+      - name: Register VM SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Backup current database, stop services and restore selected backup
+        run: |
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "BACKUP_SOURCE='${{ inputs.backup_source }}' BACKUP_FILENAME='${{ inputs.backup_filename }}' B2_TIMESTAMP='${{ inputs.b2_timestamp }}' LITESTREAM_ACCESS_KEY_ID='${{ secrets.LITESTREAM_ACCESS_KEY_ID }}' LITESTREAM_SECRET_ACCESS_KEY='${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}' LITESTREAM_BUCKET='${{ secrets.LITESTREAM_BUCKET }}' LITESTREAM_ENDPOINT='${{ secrets.LITESTREAM_ENDPOINT }}' LITESTREAM_REGION='${{ secrets.LITESTREAM_REGION }}' bash -s" <<'EOF'
+          set -e
+          DATA_DIR="/opt/preciffica-back/data"
+          BACKUP_DIR="/opt/preciffica-back/backups"
+          cd /opt/preciffica-back
+          mkdir -p "$DATA_DIR" "$BACKUP_DIR"
+
+          if [ -f "$DATA_DIR/preciffica.db" ]; then
+            TS=$(date -u +"%Y%m%d-%H%M%S")
+            PRE_ROLLBACK_FILE="pre-rollback-${TS}.db"
+            docker run --rm \
+              -e PRE_ROLLBACK_FILE="$PRE_ROLLBACK_FILE" \
+              -v "$DATA_DIR:/data" \
+              -v "$BACKUP_DIR:/backups" \
+              alpine:3.21 sh -c '
+                set -e
+                apk add --no-cache sqlite >/dev/null
+                adduser -D -u 1654 appuser
+                chown 1654:1654 /backups
+                su -s /bin/sh appuser -c "sqlite3 -cmd \".timeout 5000\" /data/preciffica.db \".backup /backups/$PRE_ROLLBACK_FILE\""
+              '
+            echo "Saved pre-rollback safety snapshot: $BACKUP_DIR/$PRE_ROLLBACK_FILE"
+          fi
+
+          docker compose stop app litestream || true
+
+          RESTORE_SOURCE_FILE=""
+          CLEANUP_TMP="false"
+
+          if [ "$BACKUP_SOURCE" = "latest-pre-deploy" ]; then
+            RESTORE_SOURCE_FILE=$(ls -1t "$BACKUP_DIR"/pre-deploy-*.db 2>/dev/null | head -n 1 || true)
+            if [ -z "$RESTORE_SOURCE_FILE" ] || [ ! -f "$RESTORE_SOURCE_FILE" ]; then
+              echo "Nenhum snapshot pre-deploy encontrado em $BACKUP_DIR."
+              exit 1
+            fi
+          elif [ "$BACKUP_SOURCE" = "specific-pre-deploy" ]; then
+            RESTORE_SOURCE_FILE="$BACKUP_DIR/$BACKUP_FILENAME"
+            if [ ! -f "$RESTORE_SOURCE_FILE" ]; then
+              echo "Arquivo de backup não encontrado: $RESTORE_SOURCE_FILE"
+              exit 1
+            fi
+          elif [ "$BACKUP_SOURCE" = "b2" ]; then
+            if [ -z "$LITESTREAM_ACCESS_KEY_ID" ] || [ -z "$LITESTREAM_SECRET_ACCESS_KEY" ] || [ -z "$LITESTREAM_BUCKET" ] || [ -z "$LITESTREAM_ENDPOINT" ]; then
+              echo "Secrets do Backblaze B2 (LITESTREAM_*) não estão configurados."
+              exit 1
+            fi
+
+            ENDPOINT="${LITESTREAM_ENDPOINT#https://}"
+            ENDPOINT="${ENDPOINT#http://}"
+            ENDPOINT="${ENDPOINT%/}"
+            REGION="$LITESTREAM_REGION"
+            if [ -z "$REGION" ]; then
+              case "$ENDPOINT" in
+                s3.*.backblazeb2.com)
+                  REGION="${ENDPOINT#s3.}"
+                  REGION="${REGION%.backblazeb2.com}"
+                  ;;
+              esac
+            fi
+
+            rm -f "$BACKUP_DIR/.restore-tmp.db"
+            docker run --rm -v "$BACKUP_DIR:/backups" alpine:3.21 chown 1654:1654 /backups
+
+            TIMESTAMP_ARG=""
+            if [ -n "$B2_TIMESTAMP" ]; then
+              TIMESTAMP_ARG="-timestamp $B2_TIMESTAMP"
+            fi
+
+            docker run --rm --user 1654:1654 \
+              -e LITESTREAM_ACCESS_KEY_ID="$LITESTREAM_ACCESS_KEY_ID" \
+              -e LITESTREAM_SECRET_ACCESS_KEY="$LITESTREAM_SECRET_ACCESS_KEY" \
+              -e LITESTREAM_BUCKET="$LITESTREAM_BUCKET" \
+              -e LITESTREAM_ENDPOINT="$ENDPOINT" \
+              -e LITESTREAM_REGION="$REGION" \
+              -v "/opt/preciffica-back/litestream.yml:/etc/litestream.yml:ro" \
+              -v "$BACKUP_DIR:/backups" \
+              litestream/litestream:0.5 \
+              restore -config /etc/litestream.yml $TIMESTAMP_ARG -o /backups/.restore-tmp.db /data/preciffica.db
+
+            if [ ! -f "$BACKUP_DIR/.restore-tmp.db" ]; then
+              echo "Falha ao restaurar banco do Backblaze B2."
+              exit 1
+            fi
+
+            RESTORE_SOURCE_FILE="$BACKUP_DIR/.restore-tmp.db"
+            CLEANUP_TMP="true"
+          else
+            echo "backup_source inválido: $BACKUP_SOURCE"
+            exit 1
+          fi
+
+          echo "Restoring database from: $RESTORE_SOURCE_FILE"
+          docker run --rm \
+            -e RESTORE_BASENAME="$(basename "$RESTORE_SOURCE_FILE")" \
+            -v "$DATA_DIR:/data" \
+            -v "$BACKUP_DIR:/backups" \
+            alpine:3.21 sh -c '
+              set -e
+              rm -f /data/preciffica.db /data/preciffica.db-wal /data/preciffica.db-shm
+              cp "/backups/$RESTORE_BASENAME" /data/preciffica.db
+              chown -R 1654:1654 /data
+            '
+
+          if [ "$CLEANUP_TMP" = "true" ]; then
+            rm -f "$BACKUP_DIR/.restore-tmp.db"
+          fi
+          EOF
+
+      - name: Sync target code revision to VM (if git_ref provided)
+        if: ${{ inputs.git_ref != '' }}
+        run: |
+          rsync -avz --delete \
+            --exclude='.git' \
+            --exclude='data/' \
+            --exclude='backups/' \
+            --exclude='bin/' \
+            --exclude='obj/' \
+            ./ "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/preciffica-back/"
+
+      - name: Start containers on Azure VM
+        run: |
+          BUILD_FLAG=""
+          if [ -n "${{ inputs.git_ref }}" ]; then
+            BUILD_FLAG="--build"
+          fi
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' JWT_SECRET='${{ secrets.JWT_SECRET }}' CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}' BREVO_API_KEY='${{ secrets.BREVO_API_KEY }}' EMAIL_FROM='${{ secrets.EMAIL_FROM }}' FRONTEND_URL='${{ secrets.FRONTEND_URL }}' LITESTREAM_ACCESS_KEY_ID='${{ secrets.LITESTREAM_ACCESS_KEY_ID }}' LITESTREAM_SECRET_ACCESS_KEY='${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}' LITESTREAM_BUCKET='${{ secrets.LITESTREAM_BUCKET }}' LITESTREAM_ENDPOINT='${{ secrets.LITESTREAM_ENDPOINT }}' LITESTREAM_REGION='${{ secrets.LITESTREAM_REGION }}' docker compose up -d $BUILD_FLAG"
+
+      - name: Verify API health check after rollback
+        run: |
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" '
+            set -e
+            cd /opt/preciffica-back
+            for i in $(seq 1 30); do
+              if docker compose exec -T app curl -sf http://localhost:8080/health >/dev/null 2>&1; then
+                echo "API health check passed after rollback!"
+                docker compose exec -T app curl -s http://localhost:8080/health
+                echo ""
+                exit 0
+              fi
+              echo "Waiting for API health check ($i/30)..."
+              sleep 2
+            done
+            echo "API health check failed after rollback. Recent app logs:"
+            docker compose logs --tail=80 app
+            exit 1
+          '
