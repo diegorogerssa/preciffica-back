@@ -21,29 +21,68 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           ssh-keyscan -H "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts
-          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" "mkdir -p /opt/preciffica-back/data"
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" "mkdir -p /opt/preciffica-back/data /opt/preciffica-back/backups"
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='data/' \
+            --exclude='backups/' \
             --exclude='bin/' \
             --exclude='obj/' \
             ./ "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/preciffica-back/"
 
-      - name: Reset pre-auth SQLite database once (idempotent)
+      - name: Create pre-deploy SQLite backup (consistent online snapshot)
         run: |
           ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" '
             set -e
             DATA_DIR="/opt/preciffica-back/data"
-            MARKER="$DATA_DIR/.auth_v1_reset_done"
-            if [ ! -f "$MARKER" ]; then
-              cd /opt/preciffica-back
-              docker compose stop app || true
-              docker run --rm -v "$DATA_DIR:/data" alpine sh -c "rm -f /data/preciffica.db* && touch /data/.auth_v1_reset_done && chown 1654:1654 /data/.auth_v1_reset_done"
-              echo "Removed pre-auth SQLite database; EF Core will recreate it on startup."
+            BACKUP_DIR="/opt/preciffica-back/backups"
+            mkdir -p "$BACKUP_DIR"
+            if [ -f "$DATA_DIR/preciffica.db" ]; then
+              TS=$(date -u +"%Y%m%d-%H%M%S")
+              BACKUP_FILE="pre-deploy-${TS}.db"
+              docker run --rm \
+                -e BACKUP_FILE="$BACKUP_FILE" \
+                -v "$DATA_DIR:/data" \
+                -v "$BACKUP_DIR:/backups" \
+                alpine:3.21 sh -c '\''
+                  set -e
+                  apk add --no-cache sqlite >/dev/null
+                  adduser -D -u 1654 appuser
+                  chown 1654:1654 /backups
+                  su -s /bin/sh appuser -c "sqlite3 -cmd \".timeout 5000\" /data/preciffica.db \".backup /backups/$BACKUP_FILE\""
+                '\''
+              echo "Created pre-deploy snapshot: $BACKUP_DIR/$BACKUP_FILE"
+              ls -1t "$BACKUP_DIR"/pre-deploy-*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
+            else
+              echo "No existing preciffica.db found; skipping pre-deploy backup."
             fi
           '
 
       - name: Build and start containers on Azure VM
         run: |
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" '
+            set -e
+            docker run --rm -v /opt/preciffica-back/data:/data alpine:3.21 chown -R 1654:1654 /data
+          '
           ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
-            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' JWT_SECRET='${{ secrets.JWT_SECRET }}' CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}' BREVO_API_KEY='${{ secrets.BREVO_API_KEY }}' EMAIL_FROM='${{ secrets.EMAIL_FROM }}' FRONTEND_URL='${{ secrets.FRONTEND_URL }}' docker compose up -d --build"
+            "cd /opt/preciffica-back && DD_API_KEY='${{ secrets.DD_API_KEY }}' DD_SITE='${{ secrets.DD_SITE }}' CLOUDINARY_CLOUD_NAME='${{ secrets.CLOUDINARY_CLOUD_NAME }}' CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' JWT_SECRET='${{ secrets.JWT_SECRET }}' CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}' BREVO_API_KEY='${{ secrets.BREVO_API_KEY }}' EMAIL_FROM='${{ secrets.EMAIL_FROM }}' FRONTEND_URL='${{ secrets.FRONTEND_URL }}' LITESTREAM_ACCESS_KEY_ID='${{ secrets.LITESTREAM_ACCESS_KEY_ID }}' LITESTREAM_SECRET_ACCESS_KEY='${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}' LITESTREAM_BUCKET='${{ secrets.LITESTREAM_BUCKET }}' LITESTREAM_ENDPOINT='${{ secrets.LITESTREAM_ENDPOINT }}' LITESTREAM_REGION='${{ secrets.LITESTREAM_REGION }}' docker compose up -d --build"
+
+      - name: Verify API health check
+        run: |
+          ssh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" '
+            set -e
+            cd /opt/preciffica-back
+            for i in $(seq 1 30); do
+              if docker compose exec -T app curl -sf http://localhost:8080/health >/dev/null 2>&1; then
+                echo "API health check passed!"
+                docker compose exec -T app curl -s http://localhost:8080/health
+                echo ""
+                exit 0
+              fi
+              echo "Waiting for API health check ($i/30)..."
+              sleep 2
+            done
+            echo "API health check failed after 60 seconds. Recent app logs:"
+            docker compose logs --tail=80 app
+            exit 1
+          '
