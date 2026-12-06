@@ -6,6 +6,7 @@ using Domain.Entities.Enums;
 using Domain.Results;
 using Domain.Services;
 using Infrastructure.Data;
+using Infrastructure.Repository;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -369,5 +370,168 @@ public sealed class StoreCategoriesAndCheckoutTests
         Assert.False(dto.ShowWeightAndYield);
         Assert.Equal("Oi! Vim pelo cardápio:", dto.StoreWhatsAppGreeting);
         Assert.Equal(new List<int> { myRecipeB.Id, myRecipeA.Id }, dto.BestSellerItemIds);
+    }
+
+    [Fact]
+    public async Task Categories_And_Auth_PersistIconKeys_AndCleanCloudinaryWhenSwitchingImageToIcon()
+    {
+        var (context, connection, account) = await CreateDbAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var storage = new RecordingImageStorage();
+        var currentUser = new StubCurrentUser(account.Id);
+        var categoriesController = new CategoriesController(context, currentUser, storage);
+
+        var createAction = await categoriesController.CreateCategory(new UpsertStoreCategoryRequest
+        {
+            Name = "Trufas",
+            ImageUrl = "https://cdn.example.com/categories/trufa.png",
+            ImagePublicId = "categories/trufa-png"
+        }, CancellationToken.None);
+
+        var created = Assert.IsType<ResultsData<StoreCategoryDto>>(Assert.IsType<OkObjectResult>(createAction).Value).Data!;
+        Assert.Equal("https://cdn.example.com/categories/trufa.png", created.ImageUrl);
+
+        // Switch from uploaded image to icon key
+        var updateAction = await categoriesController.UpdateCategory(created.Id, new UpsertStoreCategoryRequest
+        {
+            Name = "Trufas",
+            IconKey = "candy",
+            ImageUrl = null,
+            ImagePublicId = null,
+            SortOrder = 0
+        }, CancellationToken.None);
+
+        var updated = Assert.IsType<ResultsData<StoreCategoryDto>>(Assert.IsType<OkObjectResult>(updateAction).Value).Data!;
+        Assert.Equal("candy", updated.IconKey);
+        Assert.Null(updated.ImageUrl);
+        Assert.Contains("categories/trufa-png", storage.DeletedPublicIds);
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        var authService = new AuthService(context, new DummyTokenService(), new DummyEmailService(), storage, config);
+        var authUpdate = await authService.UpdateStoreProfileAsync(account.Id, new UpdateStoreProfileRequest
+        {
+            CatalogEnabled = true,
+            StoreAllCategoryIconKey = "sparkles"
+        }, CancellationToken.None);
+
+        Assert.True(authUpdate.IsSuccess);
+        Assert.Equal("sparkles", authUpdate.Data!.StoreAllCategoryIconKey);
+
+        context.Recipes.Add(new Recipe
+        {
+            OwnerId = account.Id,
+            Name = "Trufa de Maracujá",
+            Category = "Trufas",
+            ShowInCatalog = true,
+            FinalPrice = 8m
+        });
+        await context.SaveChangesAsync();
+
+        var catalogController = new CatalogController(context);
+        var catalogAction = await catalogController.GetPublicCatalog("doceria", CancellationToken.None);
+        var catalogDto = Assert.IsType<ResultsData<PublicCatalogDto>>(Assert.IsType<OkObjectResult>(catalogAction).Value).Data!;
+
+        Assert.Equal("sparkles", catalogDto.StoreAllCategoryIconKey);
+        var trufasCat = Assert.Single(catalogDto.CategoryDetails, c => c.Name == "Trufas");
+        Assert.Equal("candy", trufasCat.IconKey);
+        Assert.Null(trufasCat.ImageUrl);
+    }
+
+    [Fact]
+    public async Task RecipeRepository_CalculatesTotalSold_IgnoringCancelledAndOtherOwners()
+    {
+        var (context, connection, account) = await CreateDbAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var otherAccount = new Account
+        {
+            Username = "outra-loja",
+            Email = "outraloja@example.com",
+            IsActive = true
+        };
+        context.Accounts.Add(otherAccount);
+        await context.SaveChangesAsync();
+
+        var recipeA = new Recipe { OwnerId = account.Id, Name = "Bolo Chocolate", FinalPrice = 80m, ShowInCatalog = true };
+        var recipeB = new Recipe { OwnerId = account.Id, Name = "Pudim", FinalPrice = 50m, ShowInCatalog = true };
+        context.Recipes.AddRange(recipeA, recipeB);
+
+        var client = new User { OwnerId = account.Id, Name = "Cliente 1", Password = "x" };
+        var otherClient = new User { OwnerId = otherAccount.Id, Name = "Cliente Outro", Password = "x" };
+        var fee = new PlatformFee { Name = FeeEnum.None, PercentageRate = 0 };
+        context.Users.AddRange(client, otherClient);
+        context.PlatformFees.Add(fee);
+        await context.SaveChangesAsync();
+
+        var activeOrder = new Order
+        {
+            OwnerId = account.Id,
+            DateOrder = DateTime.UtcNow,
+            Status = StatusOrderEnum.Completed,
+            RecipeId = recipeA.Id,
+            UserId = client.Id,
+            PlatformId = fee.Id,
+            SaleType = SaleType.Direct,
+            TotalValue = 400m
+        };
+        var pendingOrder = new Order
+        {
+            OwnerId = account.Id,
+            DateOrder = DateTime.UtcNow,
+            Status = StatusOrderEnum.Pending,
+            RecipeId = recipeA.Id,
+            UserId = client.Id,
+            PlatformId = fee.Id,
+            SaleType = SaleType.Direct,
+            TotalValue = 160m
+        };
+        var cancelledOrder = new Order
+        {
+            OwnerId = account.Id,
+            DateOrder = DateTime.UtcNow,
+            Status = StatusOrderEnum.Cancelled,
+            RecipeId = recipeA.Id,
+            UserId = client.Id,
+            PlatformId = fee.Id,
+            SaleType = SaleType.Direct,
+            TotalValue = 800m
+        };
+        var otherOwnerOrder = new Order
+        {
+            OwnerId = otherAccount.Id,
+            DateOrder = DateTime.UtcNow,
+            Status = StatusOrderEnum.Completed,
+            RecipeId = recipeA.Id,
+            UserId = otherClient.Id,
+            PlatformId = fee.Id,
+            SaleType = SaleType.Direct,
+            TotalValue = 800m
+        };
+
+        context.Orders.AddRange(activeOrder, pendingOrder, cancelledOrder, otherOwnerOrder);
+        await context.SaveChangesAsync();
+
+        context.OrderItems.AddRange(
+            new OrderItem { OrderId = activeOrder.Id, RecipeId = recipeA.Id, Quantity = 5, UnitPrice = 80m, UnitCost = 30m },
+            new OrderItem { OrderId = pendingOrder.Id, RecipeId = recipeA.Id, Quantity = 2, UnitPrice = 80m, UnitCost = 30m },
+            new OrderItem { OrderId = cancelledOrder.Id, RecipeId = recipeA.Id, Quantity = 99, UnitPrice = 80m, UnitCost = 30m },
+            new OrderItem { OrderId = otherOwnerOrder.Id, RecipeId = recipeA.Id, Quantity = 88, UnitPrice = 80m, UnitCost = 30m }
+        );
+        await context.SaveChangesAsync();
+
+        var repo = new RecipeRepository(context, new StubCurrentUser(account.Id), new RecordingImageStorage());
+        var all = await repo.GetAllRecipes(CancellationToken.None);
+        var dtoA = Assert.Single(all, r => r.Id == recipeA.Id);
+        var dtoB = Assert.Single(all, r => r.Id == recipeB.Id);
+
+        Assert.Equal(7, dtoA.TotalSold);
+        Assert.Equal(0, dtoB.TotalSold);
+
+        var singleA = await repo.GetRecipeById(recipeA.Id, CancellationToken.None);
+        Assert.NotNull(singleA);
+        Assert.Equal(7, singleA!.TotalSold);
     }
 }

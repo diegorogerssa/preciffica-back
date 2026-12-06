@@ -25,6 +25,12 @@ public class StoreCategoryMap : IEntityTypeConfiguration<StoreCategory>
             .HasColumnType("VARCHAR")
             .HasMaxLength(60);
 
+        builder.Property(x => x.IconKey)
+            .HasColumnName("icon_key")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(60)
+            .IsRequired(false);
+
         builder.Property(x => x.ImageUrl)
             .HasColumnName("image_url")
             .HasColumnType("VARCHAR")

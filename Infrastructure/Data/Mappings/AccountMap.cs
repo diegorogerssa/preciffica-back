@@ -154,6 +154,12 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasMaxLength(512)
             .IsRequired(false);
 
+        builder.Property(x => x.StoreAllCategoryIconKey)
+            .HasColumnName("store_all_category_icon_key")
+            .HasColumnType("VARCHAR")
+            .HasMaxLength(60)
+            .IsRequired(false);
+
         builder.Property(x => x.StoreAnnouncementBar)
             .HasColumnName("store_announcement_bar")
             .HasColumnType("VARCHAR")
