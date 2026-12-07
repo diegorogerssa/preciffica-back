@@ -428,4 +428,143 @@ public sealed class PostImportAndOnboardingTests
         var persisted = await context.Accounts.AsNoTracking().FirstAsync(a => a.Id == account.Id);
         Assert.True(persisted.OnboardingCompleted);
     }
+
+    [Fact]
+    public async Task RecipePriceHistory_RecordsInitial_RecalculatesOnProductUpdate_SkipsUnchanged_AndBackfillsLegacy()
+    {
+        var (context, connection, account) = await CreateDbAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var currentUser = new StubCurrentUser(account.Id);
+        var productRepo = new ProductRepository(context, currentUser);
+        var recipeRepo = new RecipeRepository(context, currentUser, new RecordingImageStorage());
+
+        context.GlobalSettings.Add(new GlobalSettings
+        {
+            OwnerId = account.Id,
+            AutoRecalculateRecipeCost = true,
+            CompanyProfitPercentage = 50m,
+            SalaryProfitPercentage = 50m
+        });
+        await context.SaveChangesAsync();
+
+        var product = new Product
+        {
+            OwnerId = account.Id,
+            Name = "Chocolate Meio Amargo",
+            PackageQuantity = 1000,
+            Price = 40m,
+            Unit = "g"
+        };
+        var productId = await productRepo.CreateProduct(product, CancellationToken.None);
+
+        var recipeId = await recipeRepo.CreateRecipe(new Recipe
+        {
+            Name = "Brownie Especial",
+            Cost = 20m,
+            Yield = 1m,
+            ProfitPercentage = 100m,
+            RecipeProducts = new List<RecipeProduct>
+            {
+                new() { ProductId = productId, Quantity = 500m }
+            }
+        }, CancellationToken.None);
+
+        var initialHistory = await recipeRepo.GetRecipePriceHistory(recipeId, CancellationToken.None);
+        Assert.NotNull(initialHistory);
+        var firstEntry = Assert.Single(initialHistory!);
+        Assert.Equal("Cadastro inicial", firstEntry.Reason);
+
+        // Editing only name/description with same cost & pricing must NOT create duplicate history
+        await recipeRepo.UpdateRecipe(new Recipe
+        {
+            Id = recipeId,
+            Name = "Brownie Especial Gourmet",
+            Description = "Com nozes",
+            Cost = 20m,
+            Yield = 1m,
+            ProfitPercentage = 100m,
+            RecipeProducts = new List<RecipeProduct>
+            {
+                new() { ProductId = productId, Quantity = 500m }
+            }
+        }, CancellationToken.None);
+
+        var afterUnchangedUpdate = await recipeRepo.GetRecipePriceHistory(recipeId, CancellationToken.None);
+        Assert.Single(afterUnchangedUpdate!);
+
+        // Updating ingredient price triggers auto-recalc and logs Reajuste history
+        await productRepo.UpdateProduct(new Product
+        {
+            Id = productId,
+            Name = "Chocolate Meio Amargo",
+            PackageQuantity = 1000,
+            Price = 60m,
+            Unit = "g"
+        }, CancellationToken.None);
+
+        var afterPriceChange = await recipeRepo.GetRecipePriceHistory(recipeId, CancellationToken.None);
+        Assert.Equal(2, afterPriceChange!.Count);
+        Assert.Contains(afterPriceChange, h => h.Reason == "Reajuste de Chocolate Meio Amargo" && h.Cost == 30m);
+
+        // Legacy recipe with no history rows auto-backfills when queried
+        var legacyRecipe = new Recipe
+        {
+            OwnerId = account.Id,
+            Name = "Receita Antiga",
+            Cost = 15m,
+            SuggestedPrice = 30m,
+            SuggestedPlatformPrice = 35m,
+            Yield = 1m
+        };
+        context.Recipes.Add(legacyRecipe);
+        await context.SaveChangesAsync();
+
+        var legacyHistory = await recipeRepo.GetRecipePriceHistory(legacyRecipe.Id, CancellationToken.None);
+        Assert.NotNull(legacyHistory);
+        var backfilled = Assert.Single(legacyHistory!);
+        Assert.Equal("Registro inicial", backfilled.Reason);
+        Assert.Equal(30m, backfilled.SuggestedPrice);
+    }
+
+    [Fact]
+    public async Task ExtremeNumericLimits_RejectsOutOfBoundsValues_AcrossHandlers()
+    {
+        var (context, connection, account) = await CreateDbAsync();
+        await using var _conn = connection;
+        await using var _ctx = context;
+
+        var currentUser = new StubCurrentUser(account.Id);
+        var productHandler = new CreateProductHandler(new ProductRepository(context, currentUser));
+        var prodRes = await productHandler.Handle(new CreateProductCommand
+        {
+            Name = "Insumo Gigante",
+            PackageQuantity = 2_000_000,
+            Price = 10m,
+            Unit = "g"
+        }, CancellationToken.None);
+        Assert.False(prodRes.IsSuccess);
+        Assert.Contains("1.000.000", prodRes.Message);
+
+        var recipeHandler = new CreateRecipeHandler(new RecipeRepository(context, currentUser, new RecordingImageStorage()));
+        var recRes = await recipeHandler.Handle(new CreateRecipeCommand
+        {
+            Name = "Receita Lucro Extremo",
+            Yield = 1m,
+            ProfitPercentage = 50_000m
+        }, CancellationToken.None);
+        Assert.False(recRes.IsSuccess);
+        Assert.Contains("10.000%", recRes.Message);
+
+        var settingsHandler = new Application.Handlers.Settings.UpdateGlobalSettingsHandler(context, currentUser);
+        var setRes = await settingsHandler.Handle(new Infrastructure.Commands.Settings.UpdateGlobalSettingsCommand
+        {
+            CompanyProfitPercentage = 50m,
+            SalaryProfitPercentage = 50m,
+            DefaultProfitPercentage = 99_999m
+        }, CancellationToken.None);
+        Assert.False(setRes.IsSuccess);
+        Assert.Contains("10.000%", setRes.Message);
+    }
 }

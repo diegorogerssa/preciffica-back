@@ -21,6 +21,19 @@ public class UpdateRecipeHandler
             return new ResultsData<bool>(false, false, "O nome da receita é obrigatório.");
         }
 
+        if (request.Yield > 1_000_000m)
+            return new ResultsData<bool>(false, false, "O rendimento da receita não pode ultrapassar 1.000.000.");
+        if (request.ProfitPercentage > 10_000m)
+            return new ResultsData<bool>(false, false, "O percentual de lucro não pode ultrapassar 10.000%.");
+        if (request.FixedCostsPercentage < 0 || request.FixedCostsPercentage > 10_000m)
+            return new ResultsData<bool>(false, false, "Os custos fixos (%) devem estar entre 0% e 10.000%.");
+        if (request.VariableCostsPercentage < 0 || request.VariableCostsPercentage > 10_000m)
+            return new ResultsData<bool>(false, false, "Os custos variáveis (%) devem estar entre 0% e 10.000%.");
+        if (request.CardFeePercentage < 0 || request.CardFeePercentage >= 100m)
+            return new ResultsData<bool>(false, false, "A taxa de cartão (%) deve estar entre 0% e 99,99%.");
+        if (request.PlatformFeePercentage < 0 || request.PlatformFeePercentage >= 100m)
+            return new ResultsData<bool>(false, false, "A taxa de plataforma (%) deve estar entre 0% e 99,99%.");
+
         var (isValid, error, images, coverUrl, coverPublicId) = RecipeMappingHelper.BuildRecipeImages(
             request.Images,
             request.ImageUrl,
