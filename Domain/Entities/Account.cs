@@ -11,6 +11,7 @@ public class Account
     public bool IsActive { get; set; } = true;
     public bool EmailVerified { get; set; } = false;
     public DateTime? EmailVerifiedAt { get; set; }
+    public bool OnboardingCompleted { get; set; } = false;
     public bool CatalogEnabled { get; set; } = false;
     public string? StoreName { get; set; }
     public string? StoreBio { get; set; }

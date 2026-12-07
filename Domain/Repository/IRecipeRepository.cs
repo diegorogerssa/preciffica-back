@@ -10,5 +10,6 @@ public interface IRecipeRepository
     Task<int> CreateRecipe(Recipe recipe, CancellationToken cancellationToken);
     Task<bool> UpdateRecipe(Recipe recipe, CancellationToken cancellationToken);
     Task<bool> UpdateCatalogVisibility(int id, bool showInCatalog, CancellationToken cancellationToken);
+    Task<int> CountLinkedOrders(int id, CancellationToken cancellationToken);
     Task<bool> DeleteRecipe(int id, CancellationToken cancellationToken);
 }

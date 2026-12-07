@@ -7,7 +7,8 @@ public class Product
     public int PackageQuantity { get; set; }
     public decimal Price { get; set; }
     public string? Supplier { get; set; }
-    public string Unit { get; set; } = "g"; // g, kg, ml, l, un
+    public string Unit { get; set; } = "g"; // g, ml, un
+    public decimal? UnitWeightGrams { get; set; }
 
     public Account Owner { get; set; } = null!;
     

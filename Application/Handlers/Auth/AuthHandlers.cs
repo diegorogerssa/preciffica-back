@@ -50,6 +50,11 @@ public class ResetPasswordRequest
     public string NewPassword { get; set; } = string.Empty;
 }
 
+public class UpdateOnboardingRequest
+{
+    public bool Completed { get; set; }
+}
+
 public class UpdateStoreProfileRequest
 {
     public bool CatalogEnabled { get; set; }
@@ -89,6 +94,7 @@ public class AuthUserDto
     public string? DisplayName { get; set; }
     public string? AvatarUrl { get; set; }
     public bool EmailVerified { get; set; }
+    public bool OnboardingCompleted { get; set; }
     public bool CatalogEnabled { get; set; }
     public string? StoreName { get; set; }
     public string? StoreBio { get; set; }
@@ -593,6 +599,23 @@ public class AuthService
         return new ResultsData<AuthUserDto>(MapUser(account), true, "Configurações da vitrine salvas com sucesso!");
     }
 
+    public async Task<ResultsData<AuthUserDto>> UpdateOnboardingAsync(
+        int accountId,
+        bool completed,
+        CancellationToken cancellationToken)
+    {
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == accountId && a.IsActive, cancellationToken);
+
+        if (account == null)
+            return ResultsData<AuthUserDto>.Error("Conta não encontrada.");
+
+        account.OnboardingCompleted = completed;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return ResultsData<AuthUserDto>.Success(MapUser(account));
+    }
+
     private async Task CreateAndSendVerificationEmailAsync(Account account, CancellationToken cancellationToken)
     {
         var rawToken = _tokenService.GenerateRefreshToken();
@@ -663,6 +686,7 @@ public class AuthService
         DisplayName = account.DisplayName,
         AvatarUrl = account.AvatarUrl,
         EmailVerified = account.EmailVerified,
+        OnboardingCompleted = account.OnboardingCompleted,
         CatalogEnabled = account.CatalogEnabled,
         StoreName = account.StoreName,
         StoreBio = account.StoreBio,

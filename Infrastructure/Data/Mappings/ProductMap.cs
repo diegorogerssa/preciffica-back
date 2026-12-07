@@ -54,6 +54,11 @@ public class ProductMap : IEntityTypeConfiguration<Product>
             .HasColumnType("VARCHAR")
             .HasMaxLength(10)
             .HasDefaultValue("g");
+
+        builder.Property(x => x.UnitWeightGrams)
+            .HasColumnName("unit_weight_grams")
+            .HasColumnType("DECIMAL(10,2)")
+            .IsRequired(false);
         
         builder
             .HasMany(x => x.PricesProducts)

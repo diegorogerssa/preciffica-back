@@ -89,6 +89,7 @@ builder.Services.AddScoped<Application.Handlers.Products.GetProductByIdHandler>(
 builder.Services.AddScoped<Application.Handlers.Products.CreateProductHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.UpdateProductHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.DeleteProductHandler>();
+builder.Services.AddScoped<Application.Handlers.Products.BulkDeleteProductsHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.GetProductPriceHistoryHandler>();
 builder.Services.AddScoped<Application.Handlers.Products.AddProductPurchaseHandler>();
 builder.Services.AddScoped<Application.Handlers.Orders.GetOrdersHandler>();
@@ -103,6 +104,7 @@ builder.Services.AddScoped<Application.Handlers.Recipes.CreateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeCatalogVisibilityHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.DeleteRecipeHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.BulkDeleteRecipesHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.CalculateRecipePricingHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.GetClientsHandler>();
 builder.Services.AddScoped<Application.Handlers.Clients.GetClientByIdHandler>();

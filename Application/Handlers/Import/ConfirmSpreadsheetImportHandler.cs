@@ -11,7 +11,7 @@ public class ConfirmSpreadsheetImportHandler
 {
     private static readonly HashSet<string> AllowedUnits = new(StringComparer.OrdinalIgnoreCase)
     {
-        "g", "kg", "ml", "l", "un"
+        "g", "ml", "un"
     };
 
     private readonly DataContext _context;
@@ -49,10 +49,12 @@ public class ConfirmSpreadsheetImportHandler
                 return ResultsData<ConfirmSpreadsheetImportResultDto>.Error($"O insumo '{p.Name}' precisa ter quantidade da embalagem maior ou igual a 1.");
             if (p.Price < 0m)
                 return ResultsData<ConfirmSpreadsheetImportResultDto>.Error($"O insumo '{p.Name}' não pode ter preço negativo.");
+            if (p.UnitWeightGrams.HasValue && p.UnitWeightGrams.Value < 0m)
+                return ResultsData<ConfirmSpreadsheetImportResultDto>.Error($"O insumo '{p.Name}' não pode ter peso por unidade negativo.");
 
             var normalizedUnit = string.IsNullOrWhiteSpace(p.Unit) ? "g" : p.Unit.Trim().ToLowerInvariant();
             if (!AllowedUnits.Contains(normalizedUnit))
-                return ResultsData<ConfirmSpreadsheetImportResultDto>.Error($"Unidade inválida ('{p.Unit}') no insumo '{p.Name}'. Utilize g, kg, ml, l ou un.");
+                return ResultsData<ConfirmSpreadsheetImportResultDto>.Error($"Unidade inválida ('{p.Unit}') no insumo '{p.Name}'. Utilize g, ml ou un.");
         }
 
         foreach (var r in request.Recipes)
@@ -102,6 +104,14 @@ public class ConfirmSpreadsheetImportHandler
                     productsByKey[key] = prod;
             }
 
+            var productsToRecordHistory = new List<Product>();
+            var existingProductIdsWithHistory = await _context.PriceHistories
+                .AsNoTracking()
+                .Where(ph => ph.Product.OwnerId == ownerId)
+                .Select(ph => ph.ProductId)
+                .Distinct()
+                .ToHashSetAsync(cancellationToken);
+
             var seenImportProductKeys = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in request.Products)
             {
@@ -116,18 +126,31 @@ public class ConfirmSpreadsheetImportHandler
                 var packageQty = Math.Max(1, (int)Math.Round(item.PackageQuantity, MidpointRounding.AwayFromZero));
                 var price = Math.Round(item.Price, 2);
                 var unit = string.IsNullOrWhiteSpace(item.Unit) ? "g" : item.Unit.Trim().ToLowerInvariant();
+                var unitWeightGrams = unit == "un" && item.UnitWeightGrams is > 0
+                    ? Math.Round(item.UnitWeightGrams.Value, 2)
+                    : (decimal?)null;
                 var supplier = string.IsNullOrWhiteSpace(item.Supplier) ? null : item.Supplier.Trim();
 
                 if (productsByKey.TryGetValue(key, out var existing))
                 {
                     if (productStrategy == "updatePrice")
                     {
+                        var priceChanged = existing.Price != price;
                         existing.Price = price;
                         existing.PackageQuantity = packageQty;
                         existing.Unit = unit;
+                        if (unit != "un")
+                            existing.UnitWeightGrams = null;
+                        else if (unitWeightGrams.HasValue)
+                            existing.UnitWeightGrams = unitWeightGrams;
                         if (supplier != null)
                             existing.Supplier = supplier;
                         summary.ProductsUpdated++;
+
+                        if (priceChanged || !existingProductIdsWithHistory.Contains(existing.Id))
+                        {
+                            productsToRecordHistory.Add(existing);
+                        }
                     }
                     else
                     {
@@ -143,16 +166,34 @@ public class ConfirmSpreadsheetImportHandler
                         PackageQuantity = packageQty,
                         Price = price,
                         Unit = unit,
+                        UnitWeightGrams = unitWeightGrams,
                         Supplier = supplier,
                     };
                     _context.Products.Add(created);
                     productsByKey[key] = created;
+                    productsToRecordHistory.Add(created);
                     summary.ProductsCreated++;
                 }
             }
 
             if (summary.ProductsCreated > 0 || summary.ProductsUpdated > 0)
             {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+
+            if (productsToRecordHistory.Count > 0)
+            {
+                var importedAt = DateTime.UtcNow;
+                foreach (var prod in productsToRecordHistory)
+                {
+                    _context.PriceHistories.Add(new PriceHistory
+                    {
+                        ProductId = prod.Id,
+                        Price = prod.Price,
+                        PurchaseDate = importedAt,
+                        Supplier = string.IsNullOrWhiteSpace(prod.Supplier) ? "Importação de planilha" : prod.Supplier.Trim(),
+                    });
+                }
                 await _context.SaveChangesAsync(cancellationToken);
             }
 
@@ -229,6 +270,7 @@ public class ConfirmSpreadsheetImportHandler
                         "kg" => qty * 1000m,
                         "ml" => qty,
                         "l" => qty * 1000m,
+                        "un" => prod.UnitWeightGrams is > 0 ? qty * prod.UnitWeightGrams.Value : 0m,
                         _ => 0m,
                     };
                 }

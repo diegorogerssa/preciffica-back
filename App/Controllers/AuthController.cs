@@ -106,6 +106,14 @@ public class AuthController : BaseApiController
         return FromResult(result);
     }
 
+    [HttpPatch("onboarding")]
+    [Authorize]
+    public async Task<IActionResult> UpdateOnboarding([FromBody] UpdateOnboardingRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.UpdateOnboardingAsync(_currentUser.AccountId, request.Completed, cancellationToken);
+        return FromResult(result);
+    }
+
     [HttpPost("store-image")]
     [Authorize]
     public async Task<IActionResult> UploadStoreImage(IFormFile file, CancellationToken cancellationToken)

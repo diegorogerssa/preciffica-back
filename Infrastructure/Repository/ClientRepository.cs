@@ -83,6 +83,14 @@ public class ClientRepository : IClientRepository
             .AnyAsync(o => o.UserId == clientId && o.OwnerId == ownerId, cancellationToken);
     }
 
+    public async Task<int> CountLinkedOrders(int clientId, CancellationToken cancellationToken)
+    {
+        var ownerId = _currentUser.AccountId;
+        return await _context.Orders
+            .AsNoTracking()
+            .CountAsync(o => o.UserId == clientId && o.OwnerId == ownerId, cancellationToken);
+    }
+
     private static ClientDto MapToDto(User u)
     {
         var fallbackLocation = u.Address != null
