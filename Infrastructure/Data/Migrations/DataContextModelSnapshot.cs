@@ -65,6 +65,12 @@ namespace Infrastructure.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
+                    b.Property<bool>("OnboardingCompleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("onboarding_completed");
+
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(512)
                         .HasColumnType("VARCHAR")
@@ -681,6 +687,10 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("VARCHAR")
                         .HasDefaultValue("g")
                         .HasColumnName("unit");
+
+                    b.Property<decimal?>("UnitWeightGrams")
+                        .HasColumnType("DECIMAL(10,2)")
+                        .HasColumnName("unit_weight_grams");
 
                     b.HasKey("Id");
 

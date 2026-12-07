@@ -1,6 +1,8 @@
 using Domain.Repository;
 using Domain.Results;
 using Infrastructure.Commands.Recipes;
+using Microsoft.EntityFrameworkCore;
+
 namespace Application.Handlers.Recipes;
 
 public class DeleteRecipeHandler
@@ -14,10 +16,29 @@ public class DeleteRecipeHandler
 
     public async Task<ResultsData<bool>> Handle(DeleteRecipeCommand request, CancellationToken cancellationToken)
     {
-        var success = await _repository.DeleteRecipe(request.Id, cancellationToken);
-        
-        return success 
-            ? new ResultsData<bool>(true, true)
-            : new ResultsData<bool>(false, false, "Recipe not found");
+        var linkedOrdersCount = await _repository.CountLinkedOrders(request.Id, cancellationToken);
+        if (linkedOrdersCount > 0)
+        {
+            var pedidoLabel = linkedOrdersCount == 1 ? "1 pedido registrado" : $"{linkedOrdersCount} pedidos registrados";
+            return new ResultsData<bool>(
+                false,
+                false,
+                $"Não é possível excluir esta receita pois ela está vinculada a {pedidoLabel}. Para removê-la das vendas sem perder o histórico, oculte-a da vitrine.");
+        }
+
+        try
+        {
+            var success = await _repository.DeleteRecipe(request.Id, cancellationToken);
+            return success
+                ? new ResultsData<bool>(true, true)
+                : new ResultsData<bool>(false, false, "Receita não encontrada.");
+        }
+        catch (DbUpdateException)
+        {
+            return new ResultsData<bool>(
+                false,
+                false,
+                "Não foi possível excluir esta receita pois existem registros vinculados a ela.");
+        }
     }
 }

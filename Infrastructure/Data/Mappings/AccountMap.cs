@@ -60,6 +60,11 @@ public class AccountMap : IEntityTypeConfiguration<Account>
             .HasColumnType("TIMESTAMP")
             .IsRequired(false);
 
+        builder.Property(x => x.OnboardingCompleted)
+            .IsRequired()
+            .HasColumnName("onboarding_completed")
+            .HasDefaultValue(false);
+
         builder.Property(x => x.CatalogEnabled)
             .IsRequired()
             .HasColumnName("catalog_enabled")

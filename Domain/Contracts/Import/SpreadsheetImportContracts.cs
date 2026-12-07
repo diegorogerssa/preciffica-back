@@ -87,6 +87,7 @@ public class ImportProductItemDto
     public decimal PackageQuantity { get; set; }
     public decimal Price { get; set; }
     public string Unit { get; set; } = "g";
+    public decimal? UnitWeightGrams { get; set; }
     public string? Supplier { get; set; }
 }
 

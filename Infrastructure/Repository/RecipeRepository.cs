@@ -207,6 +207,15 @@ public class RecipeRepository : IRecipeRepository
         return true;
     }
 
+    public async Task<int> CountLinkedOrders(int id, CancellationToken cancellationToken)
+    {
+        var ownerId = _currentUser.AccountId;
+        return await _context.Orders
+            .AsNoTracking()
+            .Where(o => o.OwnerId == ownerId && (o.RecipeId == id || o.OrderItems.Any(oi => oi.RecipeId == id)))
+            .CountAsync(cancellationToken);
+    }
+
     public async Task<bool> DeleteRecipe(int id, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;
@@ -221,6 +230,13 @@ public class RecipeRepository : IRecipeRepository
             .Where(pid => !string.IsNullOrWhiteSpace(pid))
             .Distinct(StringComparer.Ordinal)
             .ToList();
+
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == ownerId && a.StoreBannerRecipeId == id, cancellationToken);
+        if (account != null)
+        {
+            account.StoreBannerRecipeId = null;
+        }
 
         _context.Recipes.Remove(recipe);
         await _context.SaveChangesAsync(cancellationToken);
@@ -250,7 +266,8 @@ public class RecipeRepository : IRecipeRepository
                 "kg" => rp.Quantity * 1000m,
                 "ml" => rp.Quantity,
                 "l" => rp.Quantity * 1000m,
-                _ => 0m // "un" e demais itens unitários não entram no somatório de peso
+                "un" => product.UnitWeightGrams is > 0 ? rp.Quantity * product.UnitWeightGrams.Value : 0m,
+                _ => 0m
             };
         }
 

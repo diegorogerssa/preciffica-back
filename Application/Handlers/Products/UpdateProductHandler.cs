@@ -13,7 +13,7 @@ public class UpdateProductHandler
         _repository = repository;
     }
 
-    private static readonly string[] AllowedUnits = { "g", "kg", "ml", "l", "un" };
+    private static readonly string[] AllowedUnits = { "g", "ml", "un" };
 
     public async Task<ResultsData<bool>> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
     {
@@ -23,10 +23,12 @@ public class UpdateProductHandler
             return new ResultsData<bool>(false, false, "A quantidade da embalagem deve ser maior que zero.");
         if (request.Price < 0)
             return new ResultsData<bool>(false, false, "O preço não pode ser negativo.");
+        if (request.UnitWeightGrams.HasValue && request.UnitWeightGrams.Value < 0)
+            return new ResultsData<bool>(false, false, "O peso aproximado por unidade não pode ser negativo.");
 
         var unit = string.IsNullOrWhiteSpace(request.Unit) ? "g" : request.Unit.Trim().ToLowerInvariant();
         if (!AllowedUnits.Contains(unit))
-            return new ResultsData<bool>(false, false, "Unidade de medida inválida. Utilize g, kg, ml, l ou un.");
+            return new ResultsData<bool>(false, false, "Unidade de medida inválida. Utilize g, ml ou un.");
 
         var product = new Product
         {
@@ -35,7 +37,10 @@ public class UpdateProductHandler
             PackageQuantity = request.PackageQuantity,
             Price = request.Price,
             Supplier = string.IsNullOrWhiteSpace(request.Supplier) ? null : request.Supplier.Trim(),
-            Unit = unit
+            Unit = unit,
+            UnitWeightGrams = unit == "un" && request.UnitWeightGrams is > 0
+                ? Math.Round(request.UnitWeightGrams.Value, 2)
+                : null
         };
 
         var success = await _repository.UpdateProduct(product, cancellationToken);

@@ -1,5 +1,6 @@
 using Application.Handlers;
 using Application.Handlers.Products;
+using Domain.Contracts.Common;
 using Infrastructure.Commands.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +16,7 @@ public class ProductsController : BaseApiController
     private readonly CreateProductHandler _createProduct;
     private readonly UpdateProductHandler _updateProduct;
     private readonly DeleteProductHandler _deleteProduct;
+    private readonly BulkDeleteProductsHandler _bulkDeleteProducts;
     private readonly GetProductPriceHistoryHandler _getPriceHistory;
     private readonly AddProductPurchaseHandler _addPurchase;
 
@@ -24,6 +26,7 @@ public class ProductsController : BaseApiController
         CreateProductHandler createProduct,
         UpdateProductHandler updateProduct,
         DeleteProductHandler deleteProduct,
+        BulkDeleteProductsHandler bulkDeleteProducts,
         GetProductPriceHistoryHandler getPriceHistory,
         AddProductPurchaseHandler addPurchase)
     {
@@ -32,6 +35,7 @@ public class ProductsController : BaseApiController
         _createProduct = createProduct;
         _updateProduct = updateProduct;
         _deleteProduct = deleteProduct;
+        _bulkDeleteProducts = bulkDeleteProducts;
         _getPriceHistory = getPriceHistory;
         _addPurchase = addPurchase;
     }
@@ -69,6 +73,13 @@ public class ProductsController : BaseApiController
     public async Task<IActionResult> DeleteProduct(int id, CancellationToken cancellationToken)
     {
         var result = await _deleteProduct.Handle(new DeleteProductCommand { Id = id }, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPost("bulk-delete")]
+    public async Task<IActionResult> BulkDeleteProducts([FromBody] BulkDeleteRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _bulkDeleteProducts.Handle(request, cancellationToken);
         return FromResult(result);
     }
 
