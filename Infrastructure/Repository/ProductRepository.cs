@@ -59,14 +59,22 @@ public class ProductRepository : IProductRepository
             .FirstOrDefaultAsync(p => p.Id == product.Id && p.OwnerId == ownerId, cancellationToken);
         if (existing == null) return false;
 
+        var normalizedUnit = string.IsNullOrWhiteSpace(product.Unit) ? "g" : product.Unit.Trim().ToLowerInvariant();
+        var normalizedUnitWeight = normalizedUnit == "un" && product.UnitWeightGrams is > 0
+            ? Math.Round(product.UnitWeightGrams.Value, 2)
+            : (decimal?)null;
+
         var priceChanged = existing.Price != product.Price;
         var costChanged = priceChanged || existing.PackageQuantity != product.PackageQuantity;
+        var weightChanged = !string.Equals(existing.Unit, normalizedUnit, StringComparison.OrdinalIgnoreCase)
+            || existing.UnitWeightGrams != normalizedUnitWeight;
 
         existing.Name = product.Name;
         existing.PackageQuantity = product.PackageQuantity;
         existing.Price = product.Price;
         existing.Supplier = product.Supplier;
-        existing.Unit = string.IsNullOrWhiteSpace(product.Unit) ? "g" : product.Unit.Trim().ToLowerInvariant();
+        existing.Unit = normalizedUnit;
+        existing.UnitWeightGrams = normalizedUnitWeight;
 
         if (priceChanged)
         {
@@ -79,9 +87,9 @@ public class ProductRepository : IProductRepository
             });
         }
 
-        if (costChanged)
+        if (costChanged || weightChanged)
         {
-            await RecalculateAffectedRecipesIfEnabled(existing.Id, ownerId, cancellationToken);
+            await RecalculateAffectedRecipes(existing.Id, ownerId, costChanged, weightChanged, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -107,13 +115,45 @@ public class ProductRepository : IProductRepository
             .AnyAsync(rp => rp.ProductId == id && rp.Recipe.OwnerId == ownerId, cancellationToken);
     }
 
+    public async Task<int> CountLinkedRecipes(int id, CancellationToken cancellationToken)
+    {
+        var ownerId = _currentUser.AccountId;
+        return await _context.RecipeProducts
+            .Where(rp => rp.ProductId == id && rp.Recipe.OwnerId == ownerId)
+            .Select(rp => rp.RecipeId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+    }
+
     public async Task<List<PriceHistory>> GetPriceHistory(int productId, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.AccountId;
-        return await _context.PriceHistories
+        var history = await _context.PriceHistories
             .Where(ph => ph.ProductId == productId && ph.Product.OwnerId == ownerId)
             .OrderBy(ph => ph.PurchaseDate)
             .ToListAsync(cancellationToken);
+
+        if (history.Count == 0)
+        {
+            var product = await _context.Products
+                .FirstOrDefaultAsync(p => p.Id == productId && p.OwnerId == ownerId, cancellationToken);
+
+            if (product != null)
+            {
+                var initialEntry = new PriceHistory
+                {
+                    ProductId = product.Id,
+                    Price = product.Price,
+                    PurchaseDate = DateTime.UtcNow,
+                    Supplier = string.IsNullOrWhiteSpace(product.Supplier) ? "Cadastro inicial" : product.Supplier.Trim()
+                };
+                _context.PriceHistories.Add(initialEntry);
+                await _context.SaveChangesAsync(cancellationToken);
+                history.Add(initialEntry);
+            }
+        }
+
+        return history;
     }
 
     public async Task<bool> AddPurchase(int productId, decimal price, string supplier, DateTime purchaseDate, CancellationToken cancellationToken)
@@ -139,18 +179,24 @@ public class ProductRepository : IProductRepository
 
         if (priceChanged)
         {
-            await RecalculateAffectedRecipesIfEnabled(existing.Id, ownerId, cancellationToken);
+            await RecalculateAffectedRecipes(existing.Id, ownerId, recalculateCost: true, recalculateWeight: false, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    private async Task RecalculateAffectedRecipesIfEnabled(int productId, int ownerId, CancellationToken cancellationToken)
+    private async Task RecalculateAffectedRecipes(
+        int productId,
+        int ownerId,
+        bool recalculateCost,
+        bool recalculateWeight,
+        CancellationToken cancellationToken)
     {
         var settings = await _context.GlobalSettings
             .FirstOrDefaultAsync(s => s.OwnerId == ownerId, cancellationToken);
-        if (settings == null || !settings.AutoRecalculateRecipeCost) return;
+        var autoRecalcCost = recalculateCost && settings != null && settings.AutoRecalculateRecipeCost;
+        if (!autoRecalcCost && !recalculateWeight) return;
 
         var affectedRecipes = await _context.Recipes
             .Include(r => r.RecipeProducts)
@@ -160,19 +206,40 @@ public class ProductRepository : IProductRepository
 
         foreach (var recipe in affectedRecipes)
         {
-            var newBaseCost = Math.Round(recipe.RecipeProducts.Sum(rp =>
-                rp.Product != null && rp.Product.PackageQuantity > 0
-                    ? (rp.Product.Price / rp.Product.PackageQuantity) * rp.Quantity
-                    : 0m), 2);
+            if (recalculateWeight)
+            {
+                recipe.FinalWeight = Math.Round(recipe.RecipeProducts.Sum(rp =>
+                {
+                    if (rp.Quantity <= 0 || rp.Product == null) return 0m;
+                    var unit = (rp.Product.Unit ?? "g").Trim().ToLowerInvariant();
+                    return unit switch
+                    {
+                        "g" => rp.Quantity,
+                        "kg" => rp.Quantity * 1000m,
+                        "ml" => rp.Quantity,
+                        "l" => rp.Quantity * 1000m,
+                        "un" => rp.Product.UnitWeightGrams is > 0 ? rp.Quantity * rp.Product.UnitWeightGrams.Value : 0m,
+                        _ => 0m,
+                    };
+                }), 2);
+            }
 
-            recipe.Cost = newBaseCost;
-            var costWithTaxes = newBaseCost * (1m + (recipe.FixedCostsPercentage + recipe.VariableCostsPercentage) / 100m);
-            var safeYield = recipe.Yield > 0 ? recipe.Yield : 1m;
-            var unitBaseSale = (costWithTaxes * (1m + recipe.ProfitPercentage / 100m)) / safeYield;
-            var directDenom = 1m - recipe.CardFeePercentage / 100m;
-            var platformDenom = 1m - recipe.PlatformFeePercentage / 100m;
-            recipe.SuggestedPrice = directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m;
-            recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m;
+            if (autoRecalcCost)
+            {
+                var newBaseCost = Math.Round(recipe.RecipeProducts.Sum(rp =>
+                    rp.Product != null && rp.Product.PackageQuantity > 0
+                        ? (rp.Product.Price / rp.Product.PackageQuantity) * rp.Quantity
+                        : 0m), 2);
+
+                recipe.Cost = newBaseCost;
+                var costWithTaxes = newBaseCost * (1m + (recipe.FixedCostsPercentage + recipe.VariableCostsPercentage) / 100m);
+                var safeYield = recipe.Yield > 0 ? recipe.Yield : 1m;
+                var unitBaseSale = (costWithTaxes * (1m + recipe.ProfitPercentage / 100m)) / safeYield;
+                var directDenom = 1m - recipe.CardFeePercentage / 100m;
+                var platformDenom = 1m - recipe.PlatformFeePercentage / 100m;
+                recipe.SuggestedPrice = directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m;
+                recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m;
+            }
         }
     }
 }

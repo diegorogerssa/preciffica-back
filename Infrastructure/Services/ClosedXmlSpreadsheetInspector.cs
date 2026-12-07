@@ -68,7 +68,7 @@ public class ClosedXmlSpreadsheetInspector : ISpreadsheetInspectorService
 
         // Aba 1: Insumos
         var insumos = workbook.Worksheets.Add("Insumos");
-        var headers = new[] { "Nome do Insumo", "Qtd. Embalagem", "Preço (R$)", "Unidade (g, kg, ml, l, un)", "Fornecedor" };
+        var headers = new[] { "Nome do Insumo", "Qtd. Embalagem", "Preço (R$)", "Unidade (g, ml, un)", "Fornecedor" };
         for (var i = 0; i < headers.Length; i++)
         {
             var cell = insumos.Cell(1, i + 1);

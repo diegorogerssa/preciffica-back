@@ -1,4 +1,5 @@
 using Application.Handlers.Recipes;
+using Domain.Contracts.Common;
 using Domain.Contracts.Recipes;
 using Domain.Results;
 using Domain.Services;
@@ -18,6 +19,7 @@ public class RecipesController : BaseApiController
     private readonly UpdateRecipeHandler _updateRecipe;
     private readonly UpdateRecipeCatalogVisibilityHandler _updateCatalogVisibility;
     private readonly DeleteRecipeHandler _deleteRecipe;
+    private readonly BulkDeleteRecipesHandler _bulkDeleteRecipes;
     private readonly CalculateRecipePricingHandler _calculatePricing;
     private readonly IImageStorageService _imageStorage;
     private readonly ICurrentUserService _currentUser;
@@ -29,6 +31,7 @@ public class RecipesController : BaseApiController
         UpdateRecipeHandler updateRecipe,
         UpdateRecipeCatalogVisibilityHandler updateCatalogVisibility,
         DeleteRecipeHandler deleteRecipe,
+        BulkDeleteRecipesHandler bulkDeleteRecipes,
         CalculateRecipePricingHandler calculatePricing,
         IImageStorageService imageStorage,
         ICurrentUserService currentUser)
@@ -39,6 +42,7 @@ public class RecipesController : BaseApiController
         _updateRecipe = updateRecipe;
         _updateCatalogVisibility = updateCatalogVisibility;
         _deleteRecipe = deleteRecipe;
+        _bulkDeleteRecipes = bulkDeleteRecipes;
         _calculatePricing = calculatePricing;
         _imageStorage = imageStorage;
         _currentUser = currentUser;
@@ -89,6 +93,13 @@ public class RecipesController : BaseApiController
     public async Task<IActionResult> DeleteRecipe(int id, CancellationToken cancellationToken)
     {
         var result = await _deleteRecipe.Handle(new DeleteRecipeCommand { Id = id }, cancellationToken);
+        return FromResult(result);
+    }
+
+    [HttpPost("bulk-delete")]
+    public async Task<IActionResult> BulkDeleteRecipes([FromBody] BulkDeleteRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _bulkDeleteRecipes.Handle(request, cancellationToken);
         return FromResult(result);
     }
 

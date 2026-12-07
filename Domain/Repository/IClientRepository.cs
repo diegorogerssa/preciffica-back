@@ -11,4 +11,5 @@ public interface IClientRepository
     Task<bool> UpdateClient(User client, CancellationToken cancellationToken);
     Task<bool> DeleteClient(int id, CancellationToken cancellationToken);
     Task<bool> HasOrders(int clientId, CancellationToken cancellationToken);
+    Task<int> CountLinkedOrders(int clientId, CancellationToken cancellationToken);
 }

@@ -202,7 +202,7 @@ public sealed class RecipeGalleryTests
         var ownerController = new RecipesController(
             null!, null!, null!, null!,
             new UpdateRecipeCatalogVisibilityHandler(ownerRepo),
-            null!, null!, storage, new StubCurrentUserService(accountId));
+            null!, null!, null!, storage, new StubCurrentUserService(accountId));
 
         var hideAction = await ownerController.UpdateCatalogVisibility(
             recipeId,
@@ -232,7 +232,7 @@ public sealed class RecipeGalleryTests
         var otherController = new RecipesController(
             null!, null!, null!, null!,
             new UpdateRecipeCatalogVisibilityHandler(otherRepo),
-            null!, null!, storage, new StubCurrentUserService(otherAccount.Id));
+            null!, null!, null!, storage, new StubCurrentUserService(otherAccount.Id));
 
         var forbiddenAction = await otherController.UpdateCatalogVisibility(
             recipeId,
