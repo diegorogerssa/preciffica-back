@@ -62,6 +62,16 @@ public class RecipesController : BaseApiController
         return FromResult(result);
     }
 
+    [HttpGet("{id}/history")]
+    public async Task<IActionResult> GetRecipeHistory(
+        int id,
+        [FromServices] GetRecipePriceHistoryHandler getHistory,
+        CancellationToken cancellationToken)
+    {
+        var result = await getHistory.Handle(id, cancellationToken);
+        return FromResult(result);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateRecipe([FromBody] CreateRecipeCommand command, CancellationToken cancellationToken)
     {

@@ -33,4 +33,5 @@ public class Recipe
     
     public ICollection<RecipeProduct> RecipeProducts { get; set; } = new List<RecipeProduct>();
     public ICollection<RecipeImage> Images { get; set; } = new List<RecipeImage>();
+    public ICollection<RecipePriceHistory> PriceHistories { get; set; } = new List<RecipePriceHistory>();
 }

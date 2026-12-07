@@ -80,7 +80,30 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var rawErrors = context.ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+
+            var isNumericOverflow = rawErrors.Any(m =>
+                m.Contains("Int32", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("Decimal", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("could not be converted", StringComparison.OrdinalIgnoreCase)
+                || m.Contains("overflow", StringComparison.OrdinalIgnoreCase));
+
+            var message = isNumericOverflow
+                ? "Um ou mais valores numéricos informados são inválidos ou excedem o limite permitido."
+                : "Dados inválidos. Verifique os campos informados e tente novamente.";
+
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(ResultsData<object>.Error(message));
+        };
+    });
 builder.Services.AddOpenApi();
 
 // Register Application Handlers directly (without MediatR)
@@ -100,6 +123,7 @@ builder.Services.AddScoped<Application.Handlers.Orders.UpdateOrderStatusHandler>
 builder.Services.AddScoped<Application.Handlers.Orders.DeleteOrderHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipesHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipeByIdHandler>();
+builder.Services.AddScoped<Application.Handlers.Recipes.GetRecipePriceHistoryHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.CreateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeHandler>();
 builder.Services.AddScoped<Application.Handlers.Recipes.UpdateRecipeCatalogVisibilityHandler>();
