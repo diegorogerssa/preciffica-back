@@ -12,4 +12,5 @@ public interface IRecipeRepository
     Task<bool> UpdateCatalogVisibility(int id, bool showInCatalog, CancellationToken cancellationToken);
     Task<int> CountLinkedOrders(int id, CancellationToken cancellationToken);
     Task<bool> DeleteRecipe(int id, CancellationToken cancellationToken);
+    Task<List<RecipePriceHistory>?> GetRecipePriceHistory(int recipeId, CancellationToken cancellationToken);
 }

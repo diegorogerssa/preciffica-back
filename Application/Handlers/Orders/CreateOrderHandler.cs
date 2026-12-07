@@ -27,8 +27,13 @@ public class CreateOrderHandler
         if (items.Count == 0)
             return new ResultsData<int>(0, false, "Adicione pelo menos uma receita ao pedido.");
 
+        if (items.Any(i => i.Quantity > 1_000_000))
+            return new ResultsData<int>(0, false, "A quantidade por item do pedido não pode ultrapassar 1.000.000.");
+
         if (request.DeliveryFee < 0)
             return new ResultsData<int>(0, false, "A taxa de entrega não pode ser negativa.");
+        if (request.DeliveryFee > 1_000_000m)
+            return new ResultsData<int>(0, false, "A taxa de entrega não pode ultrapassar R$ 1.000.000,00.");
 
         var saleType = string.Equals(request.SaleType, "ifood", StringComparison.OrdinalIgnoreCase)
             || string.Equals(request.SaleType, "platform", StringComparison.OrdinalIgnoreCase)

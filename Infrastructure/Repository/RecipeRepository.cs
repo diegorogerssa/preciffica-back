@@ -96,6 +96,15 @@ public class RecipeRepository : IRecipeRepository
 
         RecalculateSuggestedPrices(recipe);
 
+        recipe.PriceHistories.Add(new RecipePriceHistory
+        {
+            Cost = recipe.Cost,
+            SuggestedPrice = recipe.SuggestedPrice,
+            SuggestedPlatformPrice = recipe.SuggestedPlatformPrice,
+            RecordedAt = DateTime.UtcNow,
+            Reason = "Cadastro inicial"
+        });
+
         _context.Recipes.Add(recipe);
         await _context.SaveChangesAsync(cancellationToken);
         return recipe.Id;
@@ -144,6 +153,10 @@ public class RecipeRepository : IRecipeRepository
 
         var cover = newImages.FirstOrDefault();
 
+        var previousCost = existing.Cost;
+        var previousSuggested = existing.SuggestedPrice;
+        var previousPlatform = existing.SuggestedPlatformPrice;
+
         existing.Name = recipe.Name;
         existing.Cost = recipe.Cost;
         existing.Description = recipe.Description;
@@ -184,6 +197,21 @@ public class RecipeRepository : IRecipeRepository
 
         existing.FinalWeight = CalculateApproximateWeightGrams(existing.RecipeProducts, ownedProducts);
         RecalculateSuggestedPrices(existing);
+
+        if (existing.Cost != previousCost
+            || existing.SuggestedPrice != previousSuggested
+            || existing.SuggestedPlatformPrice != previousPlatform)
+        {
+            _context.RecipePriceHistories.Add(new RecipePriceHistory
+            {
+                RecipeId = existing.Id,
+                Cost = existing.Cost,
+                SuggestedPrice = existing.SuggestedPrice,
+                SuggestedPlatformPrice = existing.SuggestedPlatformPrice,
+                RecordedAt = DateTime.UtcNow,
+                Reason = "Edição da ficha técnica"
+            });
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -247,6 +275,41 @@ public class RecipeRepository : IRecipeRepository
         }
 
         return true;
+    }
+
+    public async Task<List<RecipePriceHistory>?> GetRecipePriceHistory(int recipeId, CancellationToken cancellationToken)
+    {
+        var ownerId = _currentUser.AccountId;
+        var recipe = await _context.Recipes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == recipeId && r.OwnerId == ownerId, cancellationToken);
+
+        if (recipe == null) return null;
+
+        var history = await _context.RecipePriceHistories
+            .AsNoTracking()
+            .Where(h => h.RecipeId == recipeId)
+            .OrderByDescending(h => h.RecordedAt)
+            .ThenByDescending(h => h.Id)
+            .ToListAsync(cancellationToken);
+
+        if (history.Count == 0)
+        {
+            var initialEntry = new RecipePriceHistory
+            {
+                RecipeId = recipe.Id,
+                Cost = recipe.Cost,
+                SuggestedPrice = recipe.SuggestedPrice,
+                SuggestedPlatformPrice = recipe.SuggestedPlatformPrice,
+                RecordedAt = DateTime.UtcNow,
+                Reason = "Registro inicial"
+            };
+            _context.RecipePriceHistories.Add(initialEntry);
+            await _context.SaveChangesAsync(cancellationToken);
+            history.Add(initialEntry);
+        }
+
+        return history;
     }
 
     private static decimal CalculateApproximateWeightGrams(

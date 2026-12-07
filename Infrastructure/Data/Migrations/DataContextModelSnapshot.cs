@@ -651,6 +651,45 @@ namespace Infrastructure.Data.Migrations
                     b.ToTable("PriceHistory", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.RecipePriceHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Cost")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("cost");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("VARCHAR")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("recipe_id");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("TIMESTAMP")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<decimal>("SuggestedPlatformPrice")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("suggested_platform_price");
+
+                    b.Property<decimal>("SuggestedPrice")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("suggested_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("RecipePriceHistory", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -1178,6 +1217,18 @@ namespace Infrastructure.Data.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Domain.Entities.RecipePriceHistory", b =>
+                {
+                    b.HasOne("Domain.Entities.Recipe", "Recipe")
+                        .WithMany("PriceHistories")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recipe_price_history_recipe");
+
+                    b.Navigation("Recipe");
+                });
+
             modelBuilder.Entity("Domain.Entities.Product", b =>
                 {
                     b.HasOne("Domain.Entities.Account", "Owner")
@@ -1299,6 +1350,8 @@ namespace Infrastructure.Data.Migrations
             modelBuilder.Entity("Domain.Entities.Recipe", b =>
                 {
                     b.Navigation("Images");
+
+                    b.Navigation("PriceHistories");
 
                     b.Navigation("RecipeProducts");
                 });

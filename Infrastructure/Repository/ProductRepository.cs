@@ -89,7 +89,7 @@ public class ProductRepository : IProductRepository
 
         if (costChanged || weightChanged)
         {
-            await RecalculateAffectedRecipes(existing.Id, ownerId, costChanged, weightChanged, cancellationToken);
+            await RecalculateAffectedRecipes(existing.Id, existing.Name, ownerId, costChanged, weightChanged, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -179,7 +179,7 @@ public class ProductRepository : IProductRepository
 
         if (priceChanged)
         {
-            await RecalculateAffectedRecipes(existing.Id, ownerId, recalculateCost: true, recalculateWeight: false, cancellationToken);
+            await RecalculateAffectedRecipes(existing.Id, existing.Name, ownerId, recalculateCost: true, recalculateWeight: false, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -188,6 +188,7 @@ public class ProductRepository : IProductRepository
 
     private async Task RecalculateAffectedRecipes(
         int productId,
+        string productName,
         int ownerId,
         bool recalculateCost,
         bool recalculateWeight,
@@ -226,6 +227,10 @@ public class ProductRepository : IProductRepository
 
             if (autoRecalcCost)
             {
+                var previousCost = recipe.Cost;
+                var previousSuggested = recipe.SuggestedPrice;
+                var previousPlatform = recipe.SuggestedPlatformPrice;
+
                 var newBaseCost = Math.Round(recipe.RecipeProducts.Sum(rp =>
                     rp.Product != null && rp.Product.PackageQuantity > 0
                         ? (rp.Product.Price / rp.Product.PackageQuantity) * rp.Quantity
@@ -239,6 +244,21 @@ public class ProductRepository : IProductRepository
                 var platformDenom = 1m - recipe.PlatformFeePercentage / 100m;
                 recipe.SuggestedPrice = directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m;
                 recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m;
+
+                if (recipe.Cost != previousCost
+                    || recipe.SuggestedPrice != previousSuggested
+                    || recipe.SuggestedPlatformPrice != previousPlatform)
+                {
+                    _context.RecipePriceHistories.Add(new RecipePriceHistory
+                    {
+                        RecipeId = recipe.Id,
+                        Cost = recipe.Cost,
+                        SuggestedPrice = recipe.SuggestedPrice,
+                        SuggestedPlatformPrice = recipe.SuggestedPlatformPrice,
+                        RecordedAt = DateTime.UtcNow,
+                        Reason = $"Reajuste de {productName}"
+                    });
+                }
             }
         }
     }

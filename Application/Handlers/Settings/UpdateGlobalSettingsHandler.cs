@@ -31,10 +31,18 @@ public class UpdateGlobalSettingsHandler
         {
             return new ResultsData<bool>(false, false, "O Lucro Geral Padrão (%) não pode ser negativo.");
         }
+        if (request.DefaultProfitPercentage.HasValue && request.DefaultProfitPercentage.Value > 10_000m)
+        {
+            return new ResultsData<bool>(false, false, "O Lucro Geral Padrão (%) não pode ultrapassar 10.000%.");
+        }
 
         if (request.DefaultYield.HasValue && request.DefaultYield.Value < 1)
         {
             return new ResultsData<bool>(false, false, "O Rendimento Padrão deve ser maior ou igual a 1.");
+        }
+        if (request.DefaultYield.HasValue && request.DefaultYield.Value > 1_000_000m)
+        {
+            return new ResultsData<bool>(false, false, "O Rendimento Padrão não pode ultrapassar 1.000.000.");
         }
 
         if (request.DefaultCardFeePercentage.HasValue && (request.DefaultCardFeePercentage.Value < 0 || request.DefaultCardFeePercentage.Value >= 100))

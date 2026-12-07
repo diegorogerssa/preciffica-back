@@ -305,6 +305,17 @@ public class ConfirmSpreadsheetImportHandler
                     FinalPrice = suggestedDirect,
                     ShowInCatalog = recipeDto.ShowInCatalog,
                     RecipeProducts = recipeProducts,
+                    PriceHistories = new List<RecipePriceHistory>
+                    {
+                        new RecipePriceHistory
+                        {
+                            Cost = roundedCost,
+                            SuggestedPrice = suggestedDirect,
+                            SuggestedPlatformPrice = suggestedPlatform,
+                            RecordedAt = DateTime.UtcNow,
+                            Reason = "Importação de planilha"
+                        }
+                    }
                 };
 
                 _context.Recipes.Add(recipeEntity);

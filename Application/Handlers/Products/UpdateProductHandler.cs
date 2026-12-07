@@ -21,10 +21,16 @@ public class UpdateProductHandler
             return new ResultsData<bool>(false, false, "O nome do ingrediente é obrigatório.");
         if (request.PackageQuantity <= 0)
             return new ResultsData<bool>(false, false, "A quantidade da embalagem deve ser maior que zero.");
+        if (request.PackageQuantity > 1_000_000m)
+            return new ResultsData<bool>(false, false, "A quantidade da embalagem não pode ultrapassar 1.000.000.");
         if (request.Price < 0)
             return new ResultsData<bool>(false, false, "O preço não pode ser negativo.");
+        if (request.Price > 10_000_000m)
+            return new ResultsData<bool>(false, false, "O preço não pode ultrapassar R$ 10.000.000,00.");
         if (request.UnitWeightGrams.HasValue && request.UnitWeightGrams.Value < 0)
             return new ResultsData<bool>(false, false, "O peso aproximado por unidade não pode ser negativo.");
+        if (request.UnitWeightGrams.HasValue && request.UnitWeightGrams.Value > 1_000_000m)
+            return new ResultsData<bool>(false, false, "O peso aproximado por unidade não pode ultrapassar 1.000.000 g.");
 
         var unit = string.IsNullOrWhiteSpace(request.Unit) ? "g" : request.Unit.Trim().ToLowerInvariant();
         if (!AllowedUnits.Contains(unit))
