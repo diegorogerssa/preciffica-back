@@ -464,6 +464,10 @@ public class RecipeRepository : IRecipeRepository
             parent.FinalWeight = Math.Round(directWeight + subWeight, 2);
             parent.Cost = Math.Round(directCost + subCost, 2);
             RecalculateSuggestedPrices(parent);
+            if (parent.FinalPrice <= 0m || Math.Abs(parent.FinalPrice - prevSuggested) < 0.01m)
+            {
+                parent.FinalPrice = parent.SuggestedPrice;
+            }
 
             if (parent.Cost != prevCost
                 || parent.SuggestedPrice != prevSuggested
