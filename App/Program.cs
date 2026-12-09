@@ -142,6 +142,12 @@ builder.Services.AddScoped<Application.Handlers.Dashboard.GetTopSellingProductsH
 builder.Services.AddScoped<Application.Handlers.Settings.GetGlobalSettingsHandler>();
 builder.Services.AddScoped<Application.Handlers.Settings.UpdateGlobalSettingsHandler>();
 builder.Services.AddScoped<Application.Handlers.Import.ConfirmSpreadsheetImportHandler>();
+builder.Services.AddScoped<Application.Handlers.CashFlow.GetCashFlowEntriesHandler>();
+builder.Services.AddScoped<Application.Handlers.CashFlow.GetCashFlowSummaryHandler>();
+builder.Services.AddScoped<Application.Handlers.CashFlow.CreateCashFlowEntryHandler>();
+builder.Services.AddScoped<Application.Handlers.CashFlow.UpdateCashFlowEntryHandler>();
+builder.Services.AddScoped<Application.Handlers.CashFlow.DeleteCashFlowEntryHandler>();
+builder.Services.AddScoped<Application.Handlers.CashFlow.BulkImportCashFlowHandler>();
 
 // Configure CORS for frontend
 var allowedOrigins = (builder.Configuration["CORS_ORIGINS"] ?? Environment.GetEnvironmentVariable("CORS_ORIGINS"))

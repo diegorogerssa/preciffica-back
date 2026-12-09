@@ -222,6 +222,7 @@ public class SubRecipeAndCsvTests
         var boloAfterCascade = await recipeRepo.GetRecipeById(boloId, CancellationToken.None);
         // Ganache: 50.00; Recheio: 0.5*50 + 10 = 35.00; Bolo: 2*35 + 5 = 75.00
         Assert.Equal(75m, boloAfterCascade!.Cost);
+        Assert.Equal(boloAfterCascade.SuggestedPrice, boloAfterCascade.FinalPrice);
 
         var boloHistory = await recipeRepo.GetRecipePriceHistory(boloId, CancellationToken.None);
         Assert.Contains(boloHistory!, h => h.Reason == "Reajuste de Chocolate Nobre" && h.Cost == 75m);

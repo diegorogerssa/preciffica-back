@@ -86,6 +86,7 @@ public class OrderRepository : IOrderRepository
 
         _context.Orders.Add(order);
         await _context.SaveChangesAsync(cancellationToken);
+        await SyncOrderCashFlowAsync(order, cancellationToken);
         return order.Id;
     }
 
@@ -127,6 +128,7 @@ public class OrderRepository : IOrderRepository
         await CalculateOrderFinancials(existing, ownerId, cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);
+        await SyncOrderCashFlowAsync(existing, cancellationToken);
         return true;
     }
 
@@ -139,6 +141,7 @@ public class OrderRepository : IOrderRepository
 
         existing.Status = status;
         await _context.SaveChangesAsync(cancellationToken);
+        await SyncOrderCashFlowAsync(existing, cancellationToken);
         return true;
     }
 
@@ -149,9 +152,78 @@ public class OrderRepository : IOrderRepository
             .FirstOrDefaultAsync(o => o.Id == id && o.OwnerId == ownerId, cancellationToken);
         if (order == null) return false;
 
+        var linkedCashFlow = await _context.CashFlowEntries
+            .Where(c => c.OwnerId == ownerId && c.OrderId == id && c.Source == "Pedido")
+            .ToListAsync(cancellationToken);
+        if (linkedCashFlow.Count > 0)
+        {
+            _context.CashFlowEntries.RemoveRange(linkedCashFlow);
+        }
+
         _context.Orders.Remove(order);
         await _context.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    private async Task SyncOrderCashFlowAsync(Order order, CancellationToken cancellationToken)
+    {
+        var ownerId = order.OwnerId;
+        var existingEntries = await _context.CashFlowEntries
+            .Where(c => c.OwnerId == ownerId && c.OrderId == order.Id && c.Source == "Pedido")
+            .ToListAsync(cancellationToken);
+
+        if (order.Status != StatusOrderEnum.Completed)
+        {
+            if (existingEntries.Count > 0)
+            {
+                _context.CashFlowEntries.RemoveRange(existingEntries);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            return;
+        }
+
+        var clientName = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == order.UserId && u.OwnerId == ownerId)
+            .Select(u => u.Name)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var amount = Math.Round(GetEffectiveTotalValue(order), 2);
+        if (amount <= 0m) return;
+
+        var description = string.IsNullOrWhiteSpace(clientName)
+            ? $"Pedido #{order.Id}"
+            : $"Pedido #{order.Id} — {clientName.Trim()}";
+
+        if (existingEntries.Count > 0)
+        {
+            var primary = existingEntries[0];
+            primary.Date = order.DateOrder;
+            primary.Description = description;
+            primary.Type = "Entrada";
+            primary.Amount = amount;
+            primary.Category = "Vendas / Pedidos";
+
+            if (existingEntries.Count > 1)
+                _context.CashFlowEntries.RemoveRange(existingEntries.Skip(1));
+        }
+        else
+        {
+            _context.CashFlowEntries.Add(new CashFlowEntry
+            {
+                OwnerId = ownerId,
+                Date = order.DateOrder,
+                Description = description,
+                Type = "Entrada",
+                Amount = amount,
+                Category = "Vendas / Pedidos",
+                OrderId = order.Id,
+                Source = "Pedido",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<DashboardMetrics> GetDashboardMetrics(int? days, CancellationToken cancellationToken)

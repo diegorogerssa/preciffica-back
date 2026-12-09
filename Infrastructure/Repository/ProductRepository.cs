@@ -271,6 +271,10 @@ public class ProductRepository : IProductRepository
                 var platformDenom = 1m - recipe.PlatformFeePercentage / 100m;
                 recipe.SuggestedPrice = directDenom > 0 ? Math.Round(unitBaseSale / directDenom, 2) : 0m;
                 recipe.SuggestedPlatformPrice = platformDenom > 0 ? Math.Round(unitBaseSale / platformDenom, 2) : 0m;
+                if (recipe.FinalPrice <= 0m || Math.Abs(recipe.FinalPrice - previousSuggested) < 0.01m)
+                {
+                    recipe.FinalPrice = recipe.SuggestedPrice;
+                }
 
                 if (recipe.Cost != previousCost
                     || recipe.SuggestedPrice != previousSuggested
