@@ -15,6 +15,7 @@ public class Recipe
     public string? Category { get; set; }
     public bool IsFeatured { get; set; } = false;
     public bool ShowInCatalog { get; set; } = true;
+    public bool IsSubRecipe { get; set; } = false;
 
     public Account Owner { get; set; } = null!;
     
@@ -34,4 +35,6 @@ public class Recipe
     public ICollection<RecipeProduct> RecipeProducts { get; set; } = new List<RecipeProduct>();
     public ICollection<RecipeImage> Images { get; set; } = new List<RecipeImage>();
     public ICollection<RecipePriceHistory> PriceHistories { get; set; } = new List<RecipePriceHistory>();
+    public ICollection<RecipeSubRecipe> SubRecipes { get; set; } = new List<RecipeSubRecipe>();
+    public ICollection<RecipeSubRecipe> UsedInRecipes { get; set; } = new List<RecipeSubRecipe>();
 }

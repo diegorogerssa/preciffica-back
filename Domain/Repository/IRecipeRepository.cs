@@ -11,6 +11,11 @@ public interface IRecipeRepository
     Task<bool> UpdateRecipe(Recipe recipe, CancellationToken cancellationToken);
     Task<bool> UpdateCatalogVisibility(int id, bool showInCatalog, CancellationToken cancellationToken);
     Task<int> CountLinkedOrders(int id, CancellationToken cancellationToken);
+    Task<List<string>> GetParentRecipeNamesUsingSubRecipe(int subRecipeId, CancellationToken cancellationToken);
+    Task<(bool IsValid, string? Error)> ValidateSubRecipes(
+        int? parentRecipeId,
+        IReadOnlyList<(int SubRecipeId, decimal Factor)> subRecipes,
+        CancellationToken cancellationToken);
     Task<bool> DeleteRecipe(int id, CancellationToken cancellationToken);
     Task<List<RecipePriceHistory>?> GetRecipePriceHistory(int recipeId, CancellationToken cancellationToken);
 }

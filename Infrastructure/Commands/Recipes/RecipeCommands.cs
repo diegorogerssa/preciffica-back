@@ -19,6 +19,12 @@ public class RecipeIngredientInput
     public decimal Quantity { get; set; }
 }
 
+public class RecipeSubRecipeInput
+{
+    public int SubRecipeId { get; set; }
+    public decimal Factor { get; set; } = 1m;
+}
+
 public class RecipeImageInput
 {
     public string Url { get; set; } = string.Empty;
@@ -46,6 +52,8 @@ public class CreateRecipeCommand
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
     public bool ShowInCatalog { get; set; } = true;
+    public bool IsSubRecipe { get; set; }
     public List<RecipeIngredientInput>? Ingredients { get; set; }
+    public List<RecipeSubRecipeInput>? SubRecipes { get; set; }
     public List<RecipeImageInput>? Images { get; set; }
 }
