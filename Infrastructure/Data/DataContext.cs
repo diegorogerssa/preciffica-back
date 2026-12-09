@@ -31,6 +31,7 @@ public class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new PriceHistoryMap());
         modelBuilder.ApplyConfiguration(new RecipePriceHistoryMap());
         modelBuilder.ApplyConfiguration(new RecipeSubRecipeMap());
+        modelBuilder.ApplyConfiguration(new CashFlowEntryMap());
 
         base.OnModelCreating(modelBuilder);
     }
@@ -55,4 +56,5 @@ public class DataContext : DbContext
     public DbSet<RecipePriceHistory> RecipePriceHistories => Set<RecipePriceHistory>();
     public DbSet<RecipeSubRecipe> RecipeSubRecipes => Set<RecipeSubRecipe>();
     public DbSet<RecipeProduct> RecipeProducts => Set<RecipeProduct>();
+    public DbSet<CashFlowEntry> CashFlowEntries => Set<CashFlowEntry>();
 }
