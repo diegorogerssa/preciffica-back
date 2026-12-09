@@ -207,8 +207,13 @@ public class ClosedXmlSpreadsheetInspector : ISpreadsheetInspectorService
         if (rawValue.IsNumber)
         {
             var d = rawValue.GetNumber();
-            if (!double.IsNaN(d) && !double.IsInfinity(d))
+            if (!double.IsNaN(d)
+                && !double.IsInfinity(d)
+                && d >= (double)decimal.MinValue
+                && d <= (double)decimal.MaxValue)
+            {
                 numeric = Convert.ToDecimal(d);
+            }
         }
         else if (rawValue.IsText)
         {
@@ -221,7 +226,21 @@ public class ClosedXmlSpreadsheetInspector : ISpreadsheetInspectorService
         }
         else if (rawValue.IsDateTime)
         {
-            text = rawValue.GetDateTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            try
+            {
+                text = rawValue.GetDateTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            }
+            catch (Exception ex) when (ex is ArgumentException or OverflowException)
+            {
+                try
+                {
+                    text = rawValue.GetUnifiedNumber().ToString(CultureInfo.InvariantCulture);
+                }
+                catch
+                {
+                    text = null;
+                }
+            }
         }
         else if (rawValue.IsBoolean)
         {

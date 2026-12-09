@@ -273,4 +273,32 @@ Janeiro,15/01/2026,VENDA BOLO,"150,50",0,,,,,
         Assert.True(parsed.PendingCount > 0);
         Assert.True(parsed.ValidCount >= 2);
     }
+
+    [Fact]
+    public void ClosedXmlInspector_IgnoresInvalidOleAutDate_WithoutThrowing()
+    {
+        using var wb = new ClosedXML.Excel.XLWorkbook();
+        var ws = wb.Worksheets.Add("PRODUTOS");
+        ws.Cell("A1").Value = "INGREDIENTES";
+        ws.Cell("B1").Value = "QTD EMBALAGEM";
+        ws.Cell("C1").Value = "PREÇO";
+        ws.Cell("A2").Value = "Açúcar Refinado";
+        ws.Cell("B2").Value = 1000;
+        ws.Cell("C2").Value = 4.50;
+
+        // Cell formatted as date with out-of-range OleAut serial (e.g. -658000 < -657435)
+        var cf = wb.Worksheets.Add("FLUXO DE CAIXA");
+        cf.Cell("A1").Value = -658000d;
+        cf.Cell("A1").Style.DateFormat.Format = "dd/MM/yyyy";
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        ms.Position = 0;
+
+        var inspector = new ClosedXmlSpreadsheetInspector();
+        var result = inspector.Inspect(ms, "com-data-invalida.xlsx");
+
+        Assert.Equal(2, result.Sheets.Count);
+        Assert.Contains(result.Sheets, s => s.Name == "PRODUTOS" && s.Rows.Count == 2);
+    }
 }
