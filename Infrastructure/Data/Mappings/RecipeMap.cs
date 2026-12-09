@@ -41,6 +41,11 @@ public class RecipeMap : IEntityTypeConfiguration<Recipe>
             .HasColumnName("show_in_catalog")
             .HasDefaultValue(true);
 
+        builder.Property(x => x.IsSubRecipe)
+            .IsRequired()
+            .HasColumnName("is_sub_recipe")
+            .HasDefaultValue(false);
+
         builder.HasIndex(x => x.OwnerId);
 
         builder.HasOne(x => x.Owner)

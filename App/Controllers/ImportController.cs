@@ -57,6 +57,39 @@ public class ImportController : BaseApiController
         }
     }
 
+    [HttpPost("inspect-csv")]
+    [RequestSizeLimit(MaxSpreadsheetBytes)]
+    public async Task<IActionResult> InspectCsv(
+        IFormFile? file,
+        [FromServices] Infrastructure.Services.TolerantCsvParser csvParser,
+        CancellationToken cancellationToken)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest(ResultsData<CsvInspectResultDto>.Error("Selecione um arquivo .csv para analisar."));
+
+        if (file.Length > MaxSpreadsheetBytes)
+            return BadRequest(ResultsData<CsvInspectResultDto>.Error("O arquivo excede o limite máximo de 10 MB."));
+
+        var ext = Path.GetExtension(file.FileName ?? string.Empty).ToLowerInvariant();
+        if (ext != ".csv")
+            return BadRequest(ResultsData<CsvInspectResultDto>.Error("Formato inválido. Envie um arquivo .csv válido."));
+
+        try
+        {
+            await using var ms = new MemoryStream();
+            await file.CopyToAsync(ms, cancellationToken);
+            ms.Position = 0;
+
+            var parsed = csvParser.Parse(ms, file.FileName ?? "planilha.csv");
+            return Ok(ResultsData<CsvInspectResultDto>.Success(parsed));
+        }
+        catch (Exception)
+        {
+            return BadRequest(ResultsData<CsvInspectResultDto>.Error(
+                "Não foi possível ler o arquivo .csv. Verifique a codificação (UTF-8) e tente novamente."));
+        }
+    }
+
     [HttpGet("template")]
     public IActionResult DownloadTemplate()
     {

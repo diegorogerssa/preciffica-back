@@ -45,6 +45,15 @@ public class UpdateRecipeHandler
             return new ResultsData<bool>(false, false, error!);
         }
 
+        var subRecipesInput = (request.SubRecipes ?? new List<RecipeSubRecipeInput>())
+            .Select(s => (s.SubRecipeId, s.Factor))
+            .ToList();
+        var (subValid, subError) = await _repository.ValidateSubRecipes(request.Id, subRecipesInput, cancellationToken);
+        if (!subValid)
+        {
+            return new ResultsData<bool>(false, false, subError!);
+        }
+
         var recipe = new Recipe
         {
             Id = request.Id,
@@ -66,13 +75,21 @@ public class UpdateRecipeHandler
             ImageUrl = coverUrl,
             ImagePublicId = coverPublicId,
             ShowInCatalog = request.ShowInCatalog,
+            IsSubRecipe = request.IsSubRecipe,
             Images = images,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 RecipeId = request.Id,
                 ProductId = i.ProductId,
                 Quantity = i.Quantity
-            }).ToList() ?? new List<RecipeProduct>()
+            }).ToList() ?? new List<RecipeProduct>(),
+            SubRecipes = request.SubRecipes?.Select((s, index) => new RecipeSubRecipe
+            {
+                ParentRecipeId = request.Id,
+                SubRecipeId = s.SubRecipeId,
+                Factor = s.Factor,
+                SortOrder = index
+            }).ToList() ?? new List<RecipeSubRecipe>()
         };
 
         var success = await _repository.UpdateRecipe(recipe, cancellationToken);
