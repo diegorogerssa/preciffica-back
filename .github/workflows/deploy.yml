@@ -50,9 +50,9 @@ jobs:
                   adduser -D -u 1654 appuser
                   chown 1654:1654 /backups
                   su -s /bin/sh appuser -c "sqlite3 -cmd \".timeout 5000\" /data/preciffica.db \".backup /backups/$BACKUP_FILE\""
+                  ls -1t /backups/pre-deploy-*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
                 '\''
               echo "Created pre-deploy snapshot: $BACKUP_DIR/$BACKUP_FILE"
-              ls -1t "$BACKUP_DIR"/pre-deploy-*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
             else
               echo "No existing preciffica.db found; skipping pre-deploy backup."
             fi
