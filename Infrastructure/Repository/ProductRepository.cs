@@ -199,17 +199,38 @@ public class ProductRepository : IProductRepository
         var autoRecalcCost = recalculateCost && settings != null && settings.AutoRecalculateRecipeCost;
         if (!autoRecalcCost && !recalculateWeight) return;
 
-        var affectedRecipes = await _context.Recipes
-            .Include(r => r.RecipeProducts)
-            .ThenInclude(rp => rp.Product)
+        var directIds = await _context.Recipes
+            .AsNoTracking()
             .Where(r => r.OwnerId == ownerId && r.RecipeProducts.Any(rp => rp.ProductId == productId))
+            .Select(r => r.Id)
             .ToListAsync(cancellationToken);
 
-        foreach (var recipe in affectedRecipes)
+        if (directIds.Count == 0) return;
+
+        var allEdges = await _context.RecipeSubRecipes
+            .AsNoTracking()
+            .Where(sr => sr.ParentRecipe.OwnerId == ownerId)
+            .Select(sr => new { sr.ParentRecipeId, sr.SubRecipeId })
+            .ToListAsync(cancellationToken);
+
+        var orderedIds = RecipeHierarchyHelper.GetAffectedRecipesBottomUp(
+            directIds,
+            allEdges.Select(e => (e.ParentRecipeId, e.SubRecipeId)).ToList());
+
+        var recipesById = await _context.Recipes
+            .Where(r => r.OwnerId == ownerId)
+            .Include(r => r.RecipeProducts)
+            .ThenInclude(rp => rp.Product)
+            .Include(r => r.SubRecipes)
+            .ToDictionaryAsync(r => r.Id, cancellationToken);
+
+        foreach (var recipeId in orderedIds)
         {
+            if (!recipesById.TryGetValue(recipeId, out var recipe)) continue;
+
             if (recalculateWeight)
             {
-                recipe.FinalWeight = Math.Round(recipe.RecipeProducts.Sum(rp =>
+                var directWeight = recipe.RecipeProducts.Sum(rp =>
                 {
                     if (rp.Quantity <= 0 || rp.Product == null) return 0m;
                     var unit = (rp.Product.Unit ?? "g").Trim().ToLowerInvariant();
@@ -222,7 +243,10 @@ public class ProductRepository : IProductRepository
                         "un" => rp.Product.UnitWeightGrams is > 0 ? rp.Quantity * rp.Product.UnitWeightGrams.Value : 0m,
                         _ => 0m,
                     };
-                }), 2);
+                });
+                var subWeight = recipe.SubRecipes.Sum(sr =>
+                    recipesById.TryGetValue(sr.SubRecipeId, out var sub) ? sub.FinalWeight * sr.Factor : 0m);
+                recipe.FinalWeight = Math.Round(directWeight + subWeight, 2);
             }
 
             if (autoRecalcCost)
@@ -231,10 +255,13 @@ public class ProductRepository : IProductRepository
                 var previousSuggested = recipe.SuggestedPrice;
                 var previousPlatform = recipe.SuggestedPlatformPrice;
 
-                var newBaseCost = Math.Round(recipe.RecipeProducts.Sum(rp =>
+                var directCost = recipe.RecipeProducts.Sum(rp =>
                     rp.Product != null && rp.Product.PackageQuantity > 0
                         ? (rp.Product.Price / rp.Product.PackageQuantity) * rp.Quantity
-                        : 0m), 2);
+                        : 0m);
+                var subCost = recipe.SubRecipes.Sum(sr =>
+                    recipesById.TryGetValue(sr.SubRecipeId, out var sub) ? sub.Cost * sr.Factor : 0m);
+                var newBaseCost = Math.Round(directCost + subCost, 2);
 
                 recipe.Cost = newBaseCost;
                 var costWithTaxes = newBaseCost * (1m + (recipe.FixedCostsPercentage + recipe.VariableCostsPercentage) / 100m);

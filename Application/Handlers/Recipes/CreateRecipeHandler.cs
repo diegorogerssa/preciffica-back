@@ -44,6 +44,15 @@ public class CreateRecipeHandler
             return new ResultsData<int>(0, false, error!);
         }
 
+        var subRecipesInput = (request.SubRecipes ?? new List<RecipeSubRecipeInput>())
+            .Select(s => (s.SubRecipeId, s.Factor))
+            .ToList();
+        var (subValid, subError) = await _repository.ValidateSubRecipes(null, subRecipesInput, cancellationToken);
+        if (!subValid)
+        {
+            return new ResultsData<int>(0, false, subError!);
+        }
+
         var recipe = new Recipe
         {
             Name = request.Name.Trim(),
@@ -64,12 +73,19 @@ public class CreateRecipeHandler
             ImageUrl = coverUrl,
             ImagePublicId = coverPublicId,
             ShowInCatalog = request.ShowInCatalog,
+            IsSubRecipe = request.IsSubRecipe,
             Images = images,
             RecipeProducts = request.Ingredients?.Select(i => new RecipeProduct
             {
                 ProductId = i.ProductId,
                 Quantity = i.Quantity
-            }).ToList() ?? new List<RecipeProduct>()
+            }).ToList() ?? new List<RecipeProduct>(),
+            SubRecipes = request.SubRecipes?.Select((s, index) => new RecipeSubRecipe
+            {
+                SubRecipeId = s.SubRecipeId,
+                Factor = s.Factor,
+                SortOrder = index
+            }).ToList() ?? new List<RecipeSubRecipe>()
         };
 
         var recipeId = await _repository.CreateRecipe(recipe, cancellationToken);

@@ -26,6 +26,15 @@ public class DeleteRecipeHandler
                 $"Não é possível excluir esta receita pois ela está vinculada a {pedidoLabel}. Para removê-la das vendas sem perder o histórico, oculte-a da vitrine.");
         }
 
+        var parentRecipeNames = await _repository.GetParentRecipeNamesUsingSubRecipe(request.Id, cancellationToken);
+        if (parentRecipeNames.Count > 0)
+        {
+            return new ResultsData<bool>(
+                false,
+                false,
+                $"Não é possível excluir esta sub-receita pois ela está vinculada às receitas: {string.Join(", ", parentRecipeNames)}.");
+        }
+
         try
         {
             var success = await _repository.DeleteRecipe(request.Id, cancellationToken);

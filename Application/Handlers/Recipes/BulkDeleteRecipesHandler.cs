@@ -70,6 +70,16 @@ public class BulkDeleteRecipesHandler
             set.Add(item.OrderId);
         }
 
+        var usedAsSubRecipeLinks = await _context.RecipeSubRecipes
+            .AsNoTracking()
+            .Where(sr => sr.ParentRecipe.OwnerId == ownerId && foundIds.Contains(sr.SubRecipeId))
+            .Select(sr => new { sr.SubRecipeId, ParentName = sr.ParentRecipe.Name, sr.ParentRecipeId })
+            .ToListAsync(cancellationToken);
+
+        var parentNamesBySubRecipe = usedAsSubRecipeLinks
+            .GroupBy(x => x.SubRecipeId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.ParentName).Distinct().ToList());
+
         var result = new BulkDeleteResultDto();
         var eligible = new List<Domain.Entities.Recipe>();
         var deletedIds = new HashSet<int>();
@@ -87,6 +97,17 @@ public class BulkDeleteRecipesHandler
                     Reason = linkedCount == 1
                         ? "Vinculada a 1 pedido (oculte da vitrine se não quiser mais vendê-la)"
                         : $"Vinculada a {linkedCount} pedidos (oculte da vitrine se não quiser mais vendê-la)",
+                });
+                continue;
+            }
+
+            if (parentNamesBySubRecipe.TryGetValue(recipe.Id, out var parentNames) && parentNames.Count > 0)
+            {
+                result.SkippedItems.Add(new BulkDeleteSkippedItemDto
+                {
+                    Id = recipe.Id,
+                    Name = recipe.Name,
+                    Reason = $"Usada como sub-receita em: {string.Join(", ", parentNames)}",
                 });
                 continue;
             }
@@ -120,7 +141,7 @@ public class BulkDeleteRecipesHandler
 
         var message = result.SkippedItems.Count == 0
             ? $"{result.DeletedCount} receita(s) excluída(s) com sucesso."
-            : $"{result.DeletedCount} excluída(s); {result.SkippedItems.Count} não puderam ser excluídas por vínculo com pedidos.";
+            : $"{result.DeletedCount} excluída(s); {result.SkippedItems.Count} não puderam ser excluídas por possuírem vínculos.";
 
         return new ResultsData<BulkDeleteResultDto>(result, true, message);
     }

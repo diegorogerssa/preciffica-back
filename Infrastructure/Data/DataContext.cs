@@ -30,6 +30,7 @@ public class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new GlobalSettingsMap());
         modelBuilder.ApplyConfiguration(new PriceHistoryMap());
         modelBuilder.ApplyConfiguration(new RecipePriceHistoryMap());
+        modelBuilder.ApplyConfiguration(new RecipeSubRecipeMap());
 
         base.OnModelCreating(modelBuilder);
     }
@@ -52,5 +53,6 @@ public class DataContext : DbContext
     public DbSet<GlobalSettings> GlobalSettings => Set<GlobalSettings>();
     public DbSet<PriceHistory> PriceHistories => Set<PriceHistory>();
     public DbSet<RecipePriceHistory> RecipePriceHistories => Set<RecipePriceHistory>();
+    public DbSet<RecipeSubRecipe> RecipeSubRecipes => Set<RecipeSubRecipe>();
     public DbSet<RecipeProduct> RecipeProducts => Set<RecipeProduct>();
 }

@@ -22,6 +22,8 @@ public class UpdateRecipeCommand
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
     public bool ShowInCatalog { get; set; } = true;
+    public bool IsSubRecipe { get; set; }
     public List<RecipeIngredientInput>? Ingredients { get; set; }
+    public List<RecipeSubRecipeInput>? SubRecipes { get; set; }
     public List<RecipeImageInput>? Images { get; set; }
 }

@@ -24,6 +24,25 @@ public class RecipeIngredientDto
     public decimal Cost { get; set; }
 }
 
+public class RecipeSubRecipeDto
+{
+    public int SubRecipeId { get; set; }
+    public string SubRecipeName { get; set; } = string.Empty;
+    public decimal Factor { get; set; }
+    public decimal UnitCost { get; set; }
+    public decimal Cost { get; set; }
+    public decimal FinalWeight { get; set; }
+}
+
+public class ExplodedIngredientDto
+{
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public decimal TotalQuantity { get; set; }
+    public string Unit { get; set; } = "g";
+    public decimal TotalCost { get; set; }
+}
+
 public class RecipeDto
 {
     public int Id { get; set; }
@@ -46,9 +65,12 @@ public class RecipeDto
     public string? ImageUrl { get; set; }
     public string? ImagePublicId { get; set; }
     public bool ShowInCatalog { get; set; } = true;
+    public bool IsSubRecipe { get; set; }
     public decimal CurrentIngredientsCost { get; set; }
     public bool HasOutdatedIngredientCost { get; set; }
     public int TotalSold { get; set; }
     public List<RecipeIngredientDto> Ingredients { get; set; } = new();
+    public List<RecipeSubRecipeDto> SubRecipes { get; set; } = new();
+    public List<ExplodedIngredientDto> ExplodedIngredients { get; set; } = new();
     public List<RecipeImageDto> Images { get; set; } = new();
 }
